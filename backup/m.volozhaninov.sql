@@ -1,0 +1,2028 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict aHH1iwKvgSASSxFl1hT3yKo2FunYMlPVe2hhqxnEH6nulRdFd6hG4v5LAy4u51I
+
+-- Dumped from database version 17.11 (Homebrew)
+-- Dumped by pg_dump version 17.11 (Homebrew)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+DROP DATABASE IF EXISTS "m.volozhaninov";
+--
+-- Name: m.volozhaninov; Type: DATABASE; Schema: -; Owner: -
+--
+
+CREATE DATABASE "m.volozhaninov" WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'en_US.UTF-8';
+
+
+\unrestrict aHH1iwKvgSASSxFl1hT3yKo2FunYMlPVe2hhqxnEH6nulRdFd6hG4v5LAy4u51I
+\connect "m.volozhaninov"
+\restrict aHH1iwKvgSASSxFl1hT3yKo2FunYMlPVe2hhqxnEH6nulRdFd6hG4v5LAy4u51I
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: courses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.courses (
+    course_id integer NOT NULL,
+    title character varying(150) NOT NULL,
+    description text,
+    teacher_id integer NOT NULL,
+    price numeric(10,2) NOT NULL,
+    duration_hours integer NOT NULL,
+    level character varying(20) NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT courses_duration_hours_check CHECK ((duration_hours > 0)),
+    CONSTRAINT courses_level_check CHECK (((level)::text = ANY ((ARRAY['beginner'::character varying, 'intermediate'::character varying, 'advanced'::character varying])::text[]))),
+    CONSTRAINT courses_price_check CHECK ((price >= (0)::numeric))
+);
+
+
+--
+-- Name: courses_course_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.courses ALTER COLUMN course_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.courses_course_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: enrollments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.enrollments (
+    enrollment_id integer NOT NULL,
+    student_id integer NOT NULL,
+    course_id integer NOT NULL,
+    enrolled_at timestamp with time zone DEFAULT now() NOT NULL,
+    status character varying(20) DEFAULT 'active'::character varying NOT NULL,
+    progress_percent smallint DEFAULT 0 NOT NULL,
+    CONSTRAINT enrollments_progress_percent_check CHECK (((progress_percent >= 0) AND (progress_percent <= 100))),
+    CONSTRAINT enrollments_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))
+);
+
+
+--
+-- Name: enrollments_enrollment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.enrollments ALTER COLUMN enrollment_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.enrollments_enrollment_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payments (
+    payment_id integer NOT NULL,
+    enrollment_id integer NOT NULL,
+    amount numeric(10,2) NOT NULL,
+    paid_at timestamp with time zone DEFAULT now() NOT NULL,
+    method character varying(20) NOT NULL,
+    status character varying(20) DEFAULT 'success'::character varying NOT NULL,
+    CONSTRAINT payments_amount_check CHECK ((amount > (0)::numeric)),
+    CONSTRAINT payments_method_check CHECK (((method)::text = ANY ((ARRAY['card'::character varying, 'sbp'::character varying, 'paypal'::character varying])::text[]))),
+    CONSTRAINT payments_status_check CHECK (((status)::text = ANY ((ARRAY['success'::character varying, 'pending'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
+);
+
+
+--
+-- Name: payments_payment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payments ALTER COLUMN payment_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.payments_payment_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: students; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.students (
+    student_id integer NOT NULL,
+    full_name character varying(100) NOT NULL,
+    email character varying(250) NOT NULL,
+    phone character varying(20),
+    city character varying(100),
+    registered_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: students_student_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.students ALTER COLUMN student_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.students_student_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: teachers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.teachers (
+    teacher_id integer NOT NULL,
+    full_name character varying(100),
+    email character varying(250) NOT NULL,
+    specialization character varying(100) NOT NULL,
+    hired_at date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- Name: teachers_teacher_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.teachers ALTER COLUMN teacher_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.teachers_teacher_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: v_course_revenue; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_course_revenue AS
+ SELECT courses.title,
+    sum(payments.amount) AS sum_course
+   FROM ((public.courses
+     JOIN public.enrollments USING (course_id))
+     JOIN public.payments USING (enrollment_id))
+  WHERE ((payments.status)::text = 'success'::text)
+  GROUP BY courses.course_id, courses.title
+ HAVING (sum(payments.amount) > (50000)::numeric)
+  ORDER BY (sum(payments.amount)) DESC;
+
+
+--
+-- Data for Name: courses; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.courses (course_id, title, description, teacher_id, price, duration_hours, level, created_at) FROM stdin;
+1	Python с нуля	Практический курс: python с нуля.	1	12000.00	40	beginner	2024-11-12 10:00:00+03
+2	Python для автоматизации	Практический курс: python для автоматизации.	1	15000.00	30	intermediate	2026-01-08 10:00:00+03
+3	SQL для начинающих	Практический курс: sql для начинающих.	2	9000.00	24	beginner	2025-04-23 10:00:00+03
+4	PostgreSQL: продвинутый уровень	Практический курс: postgresql: продвинутый уровень.	2	21000.00	36	advanced	2026-02-24 10:00:00+03
+5	HTML и CSS	Практический курс: html и css.	3	8000.00	28	beginner	2025-07-19 10:00:00+03
+6	JavaScript и React	Практический курс: javascript и react.	3	24000.00	50	intermediate	2025-05-10 10:00:00+03
+7	Основы Data Science	Практический курс: основы data science.	4	29000.00	60	intermediate	2025-10-31 10:00:00+03
+8	Машинное обучение	Практический курс: машинное обучение.	4	39000.00	80	advanced	2026-03-05 10:00:00+03
+9	UI/UX дизайн	Практический курс: ui/ux дизайн.	5	14000.00	32	beginner	2026-03-30 10:00:00+03
+10	Ручное тестирование	Практический курс: ручное тестирование.	6	7000.00	20	beginner	2025-09-24 10:00:00+03
+11	Автотесты на Python	Практический курс: автотесты на python.	6	17000.00	34	intermediate	2025-07-23 10:00:00+03
+12	Docker и CI/CD	Практический курс: docker и ci/cd.	7	16000.00	26	intermediate	2026-02-23 10:00:00+03
+13	Linux для разработчиков	Практический курс: linux для разработчиков.	7	8500.00	22	beginner	2025-09-19 10:00:00+03
+14	Аналитика данных в Excel	Практический курс: аналитика данных в excel.	8	6000.00	18	beginner	2026-02-01 10:00:00+03
+15	Продуктовая аналитика	Практический курс: продуктовая аналитика.	8	26000.00	44	advanced	2025-04-21 10:00:00+03
+\.
+
+
+--
+-- Data for Name: enrollments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.enrollments (enrollment_id, student_id, course_id, enrolled_at, status, progress_percent) FROM stdin;
+1	1	3	2026-01-22 13:16:00+03	active	97
+2	2	6	2025-07-25 14:44:00+03	active	55
+3	2	2	2025-07-30 18:44:00+03	active	20
+4	3	5	2026-05-19 05:50:00+03	completed	100
+5	4	10	2026-07-02 13:33:00+03	active	8
+6	5	10	2025-05-13 15:22:00+03	active	19
+7	5	3	2025-04-20 23:22:00+03	completed	100
+8	6	5	2025-04-06 18:55:00+03	active	4
+9	7	7	2026-03-26 17:41:00+03	cancelled	16
+10	8	14	2026-10-11 21:00:00+03	active	98
+11	9	14	2025-06-20 16:48:00+03	completed	100
+12	9	3	2025-07-20 05:48:00+03	active	6
+13	9	5	2025-06-10 01:48:00+03	completed	100
+14	9	1	2025-06-12 14:48:00+03	completed	100
+15	10	3	2025-05-06 21:52:00+03	completed	100
+16	10	1	2025-04-15 12:52:00+03	completed	100
+17	10	11	2025-04-28 09:52:00+03	completed	100
+18	11	13	2025-06-28 08:47:00+03	completed	100
+19	12	4	2026-09-06 23:13:00+03	cancelled	38
+20	13	5	2026-02-25 14:53:00+03	active	0
+21	13	1	2026-03-04 16:53:00+03	active	92
+22	14	7	2025-10-06 14:18:00+03	active	82
+23	14	2	2025-08-30 11:18:00+03	active	24
+24	15	9	2026-09-04 10:37:00+03	active	28
+25	15	14	2026-08-03 16:37:00+03	completed	100
+26	16	11	2025-03-24 00:43:00+03	active	5
+27	16	1	2025-04-03 22:43:00+03	active	24
+28	16	7	2025-04-24 18:43:00+03	completed	100
+29	17	9	2026-01-18 09:13:00+03	completed	100
+30	17	2	2026-02-19 18:13:00+03	cancelled	20
+31	18	9	2026-05-28 11:58:00+03	active	69
+32	19	14	2026-05-02 03:05:00+03	cancelled	38
+33	19	1	2026-05-16 08:05:00+03	cancelled	1
+34	20	6	2026-03-30 21:08:00+03	active	4
+35	20	7	2026-03-08 11:08:00+03	completed	100
+36	20	10	2026-03-14 18:08:00+03	active	88
+37	21	12	2025-11-26 11:53:00+03	completed	100
+38	22	14	2026-08-29 18:33:00+03	completed	100
+39	23	3	2025-11-09 07:16:00+03	completed	100
+40	24	9	2026-03-31 10:10:00+03	completed	100
+41	25	5	2026-02-16 22:41:00+03	active	73
+42	26	11	2026-02-08 09:19:00+03	active	25
+43	26	10	2026-02-15 12:19:00+03	active	99
+44	27	5	2025-04-24 02:22:00+03	active	83
+45	28	5	2025-06-07 03:45:00+03	active	29
+46	28	1	2025-05-31 20:45:00+03	cancelled	9
+47	28	3	2025-06-27 13:45:00+03	active	94
+48	28	7	2025-07-06 17:45:00+03	completed	100
+49	29	3	2025-08-12 05:39:00+03	active	89
+50	29	1	2025-08-26 07:39:00+03	cancelled	1
+51	30	10	2025-08-24 07:13:00+03	cancelled	34
+52	30	7	2025-08-04 17:13:00+03	active	67
+53	31	4	2025-05-19 18:02:00+03	active	64
+54	32	12	2025-10-28 14:43:00+03	cancelled	14
+55	32	1	2025-11-20 13:43:00+03	cancelled	39
+56	32	2	2025-11-15 16:43:00+03	active	69
+57	33	2	2025-05-06 12:38:00+03	active	98
+58	34	1	2026-03-17 23:16:00+03	completed	100
+59	34	3	2026-04-07 03:16:00+03	active	24
+60	34	8	2026-04-05 13:16:00+03	completed	100
+61	34	5	2026-03-27 23:16:00+03	completed	100
+62	35	6	2026-03-26 12:23:00+03	active	4
+63	35	15	2026-03-31 09:23:00+03	active	56
+64	35	13	2026-04-14 19:23:00+03	completed	100
+65	36	14	2025-06-12 08:39:00+03	completed	100
+66	37	6	2025-06-20 03:08:00+03	completed	100
+67	38	9	2026-04-07 00:47:00+03	active	50
+68	38	3	2026-04-07 10:47:00+03	cancelled	29
+69	39	11	2025-06-25 23:10:00+03	active	41
+70	40	13	2025-10-16 19:31:00+03	active	83
+71	40	1	2025-11-09 07:31:00+03	active	67
+72	40	5	2025-11-04 12:31:00+03	completed	100
+73	41	2	2025-12-31 11:07:00+03	completed	100
+74	41	11	2026-01-19 15:07:00+03	completed	100
+75	41	1	2026-01-07 06:07:00+03	active	63
+76	42	6	2026-10-12 04:00:00+03	active	0
+77	42	12	2026-10-07 16:42:00+03	active	7
+78	43	1	2026-05-14 04:41:00+03	cancelled	10
+79	44	11	2025-12-10 05:21:00+03	completed	100
+80	44	3	2025-12-22 03:21:00+03	completed	100
+81	45	2	2025-09-01 05:16:00+03	completed	100
+82	45	1	2025-09-24 11:16:00+03	cancelled	30
+83	46	5	2026-03-10 21:51:00+03	completed	100
+84	46	8	2026-03-22 05:51:00+03	completed	100
+85	47	15	2025-04-02 21:32:00+03	active	80
+86	47	5	2025-04-05 04:32:00+03	active	81
+87	48	3	2026-05-13 11:27:00+03	active	0
+88	48	8	2026-04-11 23:27:00+03	active	43
+89	48	9	2026-05-10 22:27:00+03	completed	100
+90	49	12	2025-11-07 12:16:00+03	active	92
+91	49	9	2025-11-25 22:16:00+03	cancelled	17
+92	50	12	2026-02-27 18:53:00+03	active	76
+93	50	10	2026-02-08 12:53:00+03	active	30
+94	51	5	2025-03-26 11:01:00+03	cancelled	28
+95	52	4	2026-03-21 22:31:00+03	active	41
+96	53	10	2026-04-24 02:28:00+03	completed	100
+97	54	8	2025-07-12 02:30:00+03	active	5
+98	54	9	2025-07-20 02:30:00+03	active	36
+99	55	2	2025-09-18 21:18:00+03	cancelled	35
+100	56	3	2025-09-01 07:51:00+03	active	9
+101	56	6	2025-08-16 16:51:00+03	active	11
+102	57	9	2026-03-09 08:17:00+03	active	42
+103	57	14	2026-03-10 07:17:00+03	active	89
+104	58	6	2025-10-19 02:33:00+03	cancelled	39
+105	58	10	2025-10-26 08:33:00+03	active	3
+106	58	2	2025-10-27 17:33:00+03	completed	100
+107	59	4	2025-06-25 22:44:00+03	completed	100
+108	59	3	2025-07-02 04:44:00+03	active	43
+109	59	7	2025-07-13 06:44:00+03	completed	100
+110	60	6	2025-11-25 10:41:00+03	active	71
+111	60	1	2025-10-25 10:41:00+03	completed	100
+112	61	3	2025-12-18 03:07:00+03	cancelled	40
+113	62	3	2026-06-28 07:54:00+03	active	26
+114	62	9	2026-06-16 00:54:00+03	cancelled	37
+115	63	1	2025-05-16 18:02:00+03	active	71
+116	63	5	2025-05-19 05:02:00+03	completed	100
+117	64	9	2026-10-11 21:00:00+03	active	46
+118	64	2	2026-09-27 21:26:00+03	active	92
+119	65	13	2026-04-02 02:56:00+03	completed	100
+120	65	5	2026-03-16 20:56:00+03	active	77
+121	65	6	2026-03-21 06:56:00+03	completed	100
+122	66	1	2025-10-04 21:37:00+03	active	93
+123	66	6	2025-10-08 14:37:00+03	active	60
+124	67	7	2025-08-17 03:06:00+03	cancelled	34
+125	67	14	2025-08-14 12:06:00+03	active	37
+126	68	7	2026-01-01 23:53:00+03	active	21
+127	68	1	2026-01-29 05:53:00+03	active	9
+128	69	3	2026-02-18 18:11:00+03	active	75
+129	70	3	2025-11-22 01:49:00+03	cancelled	21
+130	70	12	2025-12-11 22:49:00+03	completed	100
+131	70	2	2025-12-16 20:49:00+03	active	33
+132	71	6	2026-09-26 17:10:00+03	active	90
+133	71	1	2026-09-20 22:10:00+03	completed	100
+134	72	9	2026-08-29 00:43:00+03	cancelled	17
+135	72	3	2026-09-07 17:43:00+03	active	86
+136	72	4	2026-08-12 15:43:00+03	completed	100
+137	73	1	2025-09-07 10:08:00+03	active	36
+138	74	9	2026-07-14 05:13:00+03	completed	100
+139	74	8	2026-07-25 06:13:00+03	completed	100
+140	74	3	2026-07-29 12:13:00+03	completed	100
+141	74	10	2026-07-20 18:13:00+03	active	9
+142	75	14	2025-03-10 22:47:00+03	active	62
+143	76	2	2026-02-03 15:49:00+03	completed	100
+144	76	1	2026-01-11 11:49:00+03	completed	100
+145	77	9	2025-09-19 08:31:00+03	active	89
+146	78	6	2025-08-08 08:43:00+03	completed	100
+147	78	1	2025-08-10 23:43:00+03	completed	100
+148	78	3	2025-07-15 16:43:00+03	cancelled	5
+149	78	11	2025-07-30 16:43:00+03	active	70
+150	79	1	2026-10-12 04:00:00+03	cancelled	28
+151	80	15	2025-10-25 22:35:00+03	active	69
+152	81	1	2025-07-13 12:02:00+03	active	92
+153	81	6	2025-07-26 15:02:00+03	completed	100
+154	81	2	2025-06-24 02:02:00+03	cancelled	39
+155	81	9	2025-07-11 14:02:00+03	active	21
+156	82	12	2025-05-16 15:53:00+03	completed	100
+157	82	5	2025-05-10 07:53:00+03	completed	100
+158	83	4	2025-06-25 23:12:00+03	active	53
+159	83	14	2025-06-20 19:12:00+03	active	80
+160	84	14	2026-09-17 07:28:00+03	active	98
+161	85	5	2026-09-06 14:02:00+03	completed	100
+162	85	9	2026-09-14 06:02:00+03	active	71
+163	86	13	2025-08-19 11:27:00+03	active	98
+164	86	11	2025-08-15 10:27:00+03	active	85
+165	87	4	2026-01-19 02:14:00+03	active	6
+166	88	13	2025-10-15 07:10:00+03	completed	100
+167	89	4	2026-05-26 12:56:00+03	completed	100
+168	89	1	2026-06-26 20:56:00+03	active	55
+169	89	6	2026-06-02 01:56:00+03	active	34
+170	90	1	2025-08-14 22:34:00+03	active	97
+171	91	8	2025-07-23 13:11:00+03	cancelled	14
+172	92	3	2026-06-29 07:55:00+03	active	55
+173	92	13	2026-06-28 01:55:00+03	active	60
+174	92	6	2026-06-08 14:55:00+03	active	10
+175	93	5	2026-03-09 15:04:00+03	cancelled	1
+176	94	10	2026-08-30 14:02:00+03	active	17
+177	94	9	2026-10-08 00:02:00+03	cancelled	4
+178	94	3	2026-09-15 19:02:00+03	completed	100
+179	95	10	2025-12-19 18:41:00+03	cancelled	23
+180	95	6	2025-12-18 13:41:00+03	active	82
+181	95	2	2026-01-06 09:41:00+03	completed	100
+182	96	10	2025-08-08 19:21:00+03	active	34
+183	96	6	2025-08-27 01:21:00+03	completed	100
+184	96	7	2025-08-12 23:21:00+03	completed	100
+185	97	6	2025-06-18 20:20:00+03	cancelled	18
+186	97	3	2025-06-22 23:20:00+03	active	26
+187	97	9	2025-06-21 23:20:00+03	active	56
+188	98	6	2025-07-10 00:30:00+03	completed	100
+189	98	9	2025-07-22 04:30:00+03	active	38
+190	98	3	2025-07-11 20:30:00+03	completed	100
+191	99	8	2026-03-26 01:10:00+03	active	22
+192	99	3	2026-03-17 18:10:00+03	completed	100
+193	99	7	2026-03-17 18:10:00+03	cancelled	9
+194	100	1	2026-02-01 10:09:00+03	cancelled	20
+195	101	9	2026-04-24 07:42:00+03	cancelled	36
+196	101	14	2026-04-26 19:42:00+03	completed	100
+197	102	1	2026-02-06 20:10:00+03	active	11
+198	103	14	2025-09-26 21:58:00+03	active	68
+199	104	8	2026-10-10 15:00:00+03	active	18
+200	104	3	2026-10-02 19:49:00+03	cancelled	35
+201	105	3	2025-07-29 17:03:00+03	active	75
+202	105	13	2025-07-23 06:03:00+03	cancelled	37
+203	105	9	2025-07-19 17:03:00+03	active	59
+204	106	7	2026-06-07 12:10:00+03	completed	100
+205	107	11	2025-08-22 04:08:00+03	active	81
+206	108	2	2026-06-16 17:51:00+03	active	35
+207	109	13	2025-06-20 04:50:00+03	cancelled	7
+208	109	2	2025-05-13 17:50:00+03	active	88
+209	110	14	2025-08-09 23:20:00+03	active	81
+210	110	11	2025-09-13 19:20:00+03	completed	100
+211	111	9	2025-07-12 06:39:00+03	completed	100
+212	112	5	2026-02-07 08:45:00+03	active	20
+213	112	11	2026-02-11 14:45:00+03	completed	100
+214	113	12	2025-06-10 14:29:00+03	cancelled	7
+215	113	10	2025-05-23 14:29:00+03	cancelled	38
+216	114	12	2026-10-10 13:00:00+03	active	29
+217	115	1	2025-09-08 08:32:00+03	completed	100
+218	115	9	2025-10-13 18:32:00+03	active	32
+219	115	11	2025-10-14 23:32:00+03	completed	100
+220	116	10	2025-05-21 15:28:00+03	active	20
+221	117	12	2025-10-28 09:07:00+03	active	24
+222	118	1	2026-01-22 05:10:00+03	cancelled	30
+223	118	9	2026-01-14 18:10:00+03	completed	100
+224	118	3	2026-01-15 23:10:00+03	active	14
+225	118	7	2026-01-10 15:10:00+03	active	14
+226	119	5	2025-08-17 12:34:00+03	active	54
+227	119	14	2025-08-05 04:34:00+03	active	86
+228	119	9	2025-07-20 03:34:00+03	active	88
+229	119	4	2025-08-20 11:34:00+03	active	54
+230	120	11	2025-12-15 15:31:00+03	active	77
+231	120	1	2025-12-06 19:31:00+03	active	80
+232	121	1	2025-11-28 06:38:00+03	completed	100
+233	122	11	2025-11-18 09:19:00+03	active	84
+234	123	7	2026-02-20 02:46:00+03	cancelled	7
+235	123	5	2026-02-19 14:46:00+03	active	84
+236	124	5	2025-03-30 22:34:00+03	completed	100
+237	125	13	2026-05-12 21:04:00+03	active	63
+238	125	15	2026-04-30 21:04:00+03	active	5
+239	126	13	2025-07-20 01:26:00+03	active	44
+240	127	9	2025-04-10 14:12:00+03	cancelled	4
+241	128	4	2026-07-31 17:52:00+03	completed	100
+242	129	1	2026-08-25 00:53:00+03	completed	100
+243	130	4	2025-10-22 06:16:00+03	active	38
+244	130	14	2025-09-24 13:16:00+03	active	33
+245	131	10	2026-09-10 19:03:00+03	completed	100
+246	131	6	2026-08-18 03:03:00+03	completed	100
+247	131	3	2026-09-08 02:03:00+03	active	51
+248	131	2	2026-08-06 12:03:00+03	completed	100
+249	132	12	2025-07-29 13:28:00+03	cancelled	34
+250	132	14	2025-08-09 06:28:00+03	completed	100
+251	133	11	2026-08-30 05:57:00+03	active	8
+252	133	2	2026-09-09 23:57:00+03	active	14
+253	134	7	2026-06-20 02:05:00+03	completed	100
+254	134	1	2026-06-10 06:05:00+03	active	5
+255	135	3	2026-02-18 15:31:00+03	cancelled	5
+256	136	7	2026-09-20 05:13:00+03	completed	100
+257	137	1	2026-06-20 15:27:00+03	completed	100
+258	137	12	2026-05-29 01:27:00+03	active	13
+259	138	7	2025-08-22 15:41:00+03	completed	100
+260	139	14	2025-09-28 17:44:00+03	completed	100
+261	139	1	2025-09-08 09:44:00+03	active	49
+262	139	13	2025-10-03 14:44:00+03	active	50
+263	140	13	2025-03-24 17:30:00+03	completed	100
+264	141	13	2026-01-22 12:31:00+03	completed	100
+265	142	12	2026-05-21 17:44:00+03	completed	100
+266	142	7	2026-05-31 23:44:00+03	completed	100
+267	142	9	2026-05-19 09:44:00+03	active	80
+268	143	14	2025-05-31 14:50:00+03	completed	100
+269	143	13	2025-05-31 03:50:00+03	active	75
+270	144	13	2026-03-21 14:15:00+03	active	2
+271	145	6	2026-10-05 22:14:00+03	active	79
+272	146	7	2026-01-22 14:43:00+03	active	58
+273	147	13	2025-06-24 17:20:00+03	completed	100
+274	148	15	2026-08-09 18:01:00+03	active	52
+275	148	5	2026-08-06 23:01:00+03	completed	100
+276	149	4	2026-04-02 21:51:00+03	completed	100
+277	150	1	2025-11-08 15:54:00+03	active	45
+278	151	3	2025-08-30 16:17:00+03	active	50
+279	152	6	2026-07-27 23:41:00+03	active	40
+280	153	2	2025-04-05 18:22:00+03	cancelled	18
+281	154	5	2026-01-15 10:43:00+03	completed	100
+282	154	9	2026-02-02 01:43:00+03	active	6
+283	155	1	2026-07-21 06:41:00+03	active	90
+284	155	13	2026-06-27 16:41:00+03	active	36
+285	156	9	2026-04-22 15:40:00+03	cancelled	0
+286	156	14	2026-04-24 12:40:00+03	completed	100
+287	157	2	2025-04-16 03:14:00+03	cancelled	6
+288	157	6	2025-04-22 23:14:00+03	completed	100
+289	157	9	2025-04-20 19:14:00+03	cancelled	36
+290	157	3	2025-03-26 11:14:00+03	completed	100
+291	158	14	2026-08-17 21:22:00+03	active	26
+292	159	2	2026-09-23 04:19:00+03	active	39
+293	159	12	2026-09-23 21:19:00+03	active	49
+294	160	5	2026-01-27 15:28:00+03	completed	100
+295	161	9	2025-08-17 22:53:00+03	completed	100
+296	161	5	2025-09-07 16:53:00+03	active	16
+297	162	1	2026-06-16 10:06:00+03	completed	100
+298	163	7	2026-04-16 00:18:00+03	active	10
+299	163	2	2026-04-11 01:18:00+03	active	53
+300	164	5	2026-04-15 08:40:00+03	cancelled	11
+301	164	13	2026-04-05 11:40:00+03	completed	100
+302	164	9	2026-04-28 10:40:00+03	cancelled	38
+303	165	14	2025-12-31 23:23:00+03	active	17
+304	165	2	2025-12-07 20:23:00+03	active	18
+305	166	1	2025-08-29 08:29:00+03	active	2
+306	166	6	2025-08-28 22:29:00+03	active	37
+307	167	13	2026-06-27 22:08:00+03	completed	100
+308	167	6	2026-06-27 22:08:00+03	cancelled	31
+309	167	5	2026-06-10 20:08:00+03	active	82
+310	167	9	2026-06-18 16:08:00+03	active	36
+311	168	14	2026-01-20 21:26:00+03	cancelled	29
+312	169	12	2025-04-19 18:33:00+03	completed	100
+313	169	10	2025-04-01 18:33:00+03	active	25
+314	169	15	2025-04-15 10:33:00+03	active	6
+315	169	2	2025-04-28 04:33:00+03	completed	100
+316	170	3	2025-08-11 14:21:00+03	completed	100
+317	171	13	2026-08-04 00:12:00+03	completed	100
+318	171	14	2026-07-09 08:12:00+03	completed	100
+319	171	7	2026-08-03 08:12:00+03	active	15
+320	172	6	2026-01-10 17:34:00+03	completed	100
+321	172	2	2026-01-30 13:34:00+03	active	60
+322	172	10	2026-01-31 00:34:00+03	completed	100
+323	173	2	2026-08-31 05:35:00+03	cancelled	29
+324	173	14	2026-08-31 20:35:00+03	completed	100
+325	173	1	2026-08-24 04:35:00+03	cancelled	10
+326	174	9	2026-09-26 07:20:00+03	cancelled	33
+327	174	13	2026-09-10 17:20:00+03	active	35
+328	175	3	2026-08-18 17:18:00+03	completed	100
+329	176	11	2025-05-12 14:32:00+03	active	42
+330	176	3	2025-04-29 04:32:00+03	completed	100
+331	177	11	2025-10-18 13:19:00+03	active	99
+332	178	5	2026-07-13 07:14:00+03	active	6
+333	179	15	2026-04-17 11:22:00+03	completed	100
+334	179	3	2026-03-30 02:22:00+03	completed	100
+335	180	6	2026-10-10 01:01:00+03	active	74
+336	180	5	2026-10-12 04:00:00+03	active	16
+337	181	7	2026-09-22 16:10:00+03	active	81
+338	182	2	2026-08-19 21:02:00+03	active	58
+339	183	6	2025-07-10 07:22:00+03	active	15
+340	184	6	2026-06-06 21:11:00+03	active	47
+341	185	5	2025-06-02 00:50:00+03	active	94
+342	185	7	2025-06-19 05:50:00+03	cancelled	24
+343	186	6	2026-06-05 18:01:00+03	completed	100
+344	186	9	2026-06-15 17:01:00+03	active	50
+345	186	10	2026-05-12 09:01:00+03	completed	100
+346	187	2	2026-03-27 19:58:00+03	active	79
+347	187	6	2026-02-21 20:58:00+03	completed	100
+348	188	10	2025-08-03 23:37:00+03	active	68
+349	189	4	2026-02-22 05:38:00+03	active	67
+350	189	7	2026-02-28 20:38:00+03	active	98
+351	189	1	2026-03-02 21:38:00+03	active	7
+352	190	12	2026-05-21 12:43:00+03	active	96
+353	191	1	2026-08-08 06:18:00+03	active	52
+354	192	3	2026-05-28 22:31:00+03	active	71
+355	192	1	2026-06-01 11:31:00+03	active	18
+356	192	14	2026-05-27 09:31:00+03	active	59
+357	193	14	2025-12-06 13:55:00+03	completed	100
+358	194	3	2025-07-23 15:09:00+03	active	94
+359	194	2	2025-06-29 23:09:00+03	cancelled	27
+360	194	13	2025-07-13 02:09:00+03	active	96
+361	195	6	2026-04-25 23:32:00+03	active	88
+362	196	5	2026-05-15 10:47:00+03	completed	100
+363	196	7	2026-05-12 01:47:00+03	active	48
+364	197	15	2025-08-11 17:19:00+03	active	24
+365	197	9	2025-08-26 09:19:00+03	active	78
+366	197	14	2025-08-06 11:19:00+03	active	90
+367	198	1	2026-01-21 22:59:00+03	completed	100
+368	198	7	2026-02-11 22:59:00+03	active	75
+369	199	13	2026-03-13 21:06:00+03	completed	100
+370	199	3	2026-04-01 05:06:00+03	active	54
+371	199	15	2026-03-13 18:06:00+03	completed	100
+372	200	10	2025-05-24 00:41:00+03	cancelled	34
+373	201	13	2025-06-06 16:39:00+03	cancelled	27
+374	202	9	2026-07-30 22:15:00+03	active	3
+375	203	6	2026-05-01 22:41:00+03	completed	100
+376	204	9	2025-03-14 02:01:00+03	active	15
+377	204	13	2025-03-11 10:01:00+03	active	56
+378	204	7	2025-03-25 18:01:00+03	active	79
+379	205	6	2025-11-12 14:10:00+03	cancelled	39
+380	205	1	2025-11-16 11:10:00+03	completed	100
+381	206	11	2026-03-03 22:32:00+03	active	65
+382	207	2	2025-10-27 15:21:00+03	active	74
+383	208	2	2026-01-06 11:54:00+03	completed	100
+384	208	9	2025-12-10 09:54:00+03	completed	100
+385	209	2	2026-04-27 15:42:00+03	active	85
+386	210	7	2025-07-30 03:44:00+03	active	42
+387	210	6	2025-07-09 04:44:00+03	active	29
+388	210	14	2025-07-29 20:44:00+03	active	23
+389	211	2	2025-10-03 23:34:00+03	completed	100
+390	212	3	2026-06-22 00:49:00+03	active	70
+391	213	1	2025-03-25 09:25:00+03	completed	100
+392	213	3	2025-04-01 08:25:00+03	completed	100
+393	213	13	2025-03-21 00:25:00+03	active	16
+394	214	5	2026-01-27 23:04:00+03	cancelled	39
+395	215	1	2026-09-15 01:04:00+03	cancelled	37
+396	216	11	2026-01-09 02:43:00+03	active	49
+397	216	6	2025-12-12 10:43:00+03	completed	100
+398	217	9	2025-09-23 06:29:00+03	active	28
+399	217	3	2025-09-10 04:29:00+03	active	47
+400	218	4	2025-06-12 22:52:00+03	active	79
+401	219	4	2025-10-18 19:28:00+03	active	29
+402	219	6	2025-10-29 15:28:00+03	active	35
+403	219	7	2025-10-16 01:28:00+03	completed	100
+404	220	2	2026-08-14 04:59:00+03	cancelled	34
+405	220	3	2026-07-29 12:59:00+03	cancelled	37
+406	220	15	2026-07-16 12:59:00+03	active	92
+407	221	6	2026-10-12 04:00:00+03	active	24
+408	221	5	2026-10-11 10:00:00+03	active	16
+409	222	3	2026-07-22 21:28:00+03	completed	100
+410	223	11	2026-04-06 09:27:00+03	cancelled	21
+411	224	5	2025-03-25 09:39:00+03	cancelled	4
+412	224	4	2025-03-29 23:39:00+03	cancelled	5
+413	225	2	2026-06-21 19:44:00+03	active	37
+414	226	4	2026-01-05 07:06:00+03	active	14
+415	227	3	2026-06-16 18:39:00+03	active	73
+416	228	2	2026-01-09 17:12:00+03	active	51
+417	228	13	2026-01-29 17:12:00+03	completed	100
+418	229	12	2026-04-04 22:37:00+03	completed	100
+419	230	8	2025-12-25 18:56:00+03	active	84
+420	231	13	2026-03-01 18:52:00+03	cancelled	34
+421	232	3	2026-10-10 22:00:00+03	active	47
+422	232	5	2026-09-27 16:16:00+03	active	5
+423	233	4	2026-06-14 02:07:00+03	active	1
+424	233	6	2026-06-17 22:07:00+03	active	84
+425	234	12	2026-01-16 07:58:00+03	active	15
+426	235	3	2026-08-05 17:07:00+03	active	91
+427	236	12	2026-04-18 20:06:00+03	completed	100
+428	236	11	2026-04-24 15:06:00+03	active	30
+429	236	4	2026-04-24 10:06:00+03	active	12
+430	237	1	2026-09-11 19:06:00+03	completed	100
+431	238	5	2026-01-16 03:16:00+03	active	41
+432	239	1	2025-10-01 18:21:00+03	completed	100
+433	239	11	2025-10-15 01:21:00+03	completed	100
+434	240	8	2025-04-17 14:18:00+03	completed	100
+435	240	9	2025-03-28 17:18:00+03	active	2
+436	240	10	2025-04-09 20:18:00+03	completed	100
+437	240	13	2025-03-27 09:18:00+03	completed	100
+438	241	6	2026-05-11 21:06:00+03	active	82
+439	242	4	2026-07-21 11:32:00+03	completed	100
+440	243	10	2026-07-26 21:21:00+03	active	6
+441	244	8	2025-10-24 03:32:00+03	active	56
+442	244	1	2025-10-08 17:32:00+03	active	22
+443	245	6	2025-08-24 12:44:00+03	active	22
+444	246	3	2025-06-08 07:29:00+03	cancelled	23
+445	246	5	2025-06-17 18:29:00+03	completed	100
+446	247	13	2025-05-28 16:34:00+03	completed	100
+447	248	6	2025-12-14 04:13:00+03	completed	100
+448	248	2	2025-12-01 11:13:00+03	active	64
+449	249	14	2025-03-25 00:15:00+03	active	82
+450	249	2	2025-04-06 17:15:00+03	active	55
+451	249	10	2025-04-10 23:15:00+03	completed	100
+452	249	6	2025-03-25 08:15:00+03	completed	100
+453	250	14	2026-05-05 08:17:00+03	active	74
+454	250	9	2026-05-20 12:17:00+03	completed	100
+455	251	2	2026-01-12 19:18:00+03	completed	100
+456	251	8	2026-01-11 13:18:00+03	active	73
+457	251	3	2026-01-10 20:18:00+03	active	21
+458	252	5	2025-04-13 23:22:00+03	active	47
+459	253	5	2025-03-30 06:52:00+03	active	95
+460	253	9	2025-04-25 04:52:00+03	cancelled	10
+461	253	3	2025-04-07 01:52:00+03	completed	100
+462	253	1	2025-03-17 19:52:00+03	completed	100
+463	254	8	2025-03-17 07:38:00+03	active	43
+464	255	12	2026-03-26 00:39:00+03	active	7
+465	255	10	2026-03-10 12:39:00+03	completed	100
+466	255	11	2026-03-17 23:39:00+03	active	87
+467	255	1	2026-04-11 22:39:00+03	active	46
+468	256	5	2025-12-21 23:02:00+03	active	60
+469	256	8	2025-11-22 13:02:00+03	cancelled	32
+470	257	9	2025-05-31 12:28:00+03	active	57
+471	258	11	2025-08-04 09:47:00+03	active	91
+472	259	9	2026-01-29 20:56:00+03	cancelled	40
+473	259	13	2026-02-28 11:56:00+03	active	43
+474	260	7	2026-08-30 17:23:00+03	active	14
+475	260	14	2026-08-11 04:23:00+03	active	40
+476	261	2	2026-05-24 05:46:00+03	active	46
+477	261	3	2026-05-24 16:46:00+03	completed	100
+478	262	6	2025-09-27 20:25:00+03	completed	100
+479	262	10	2025-10-07 02:25:00+03	active	88
+480	262	3	2025-09-17 04:25:00+03	active	42
+481	263	10	2026-04-16 03:09:00+03	completed	100
+482	264	7	2026-03-02 19:42:00+03	completed	100
+483	264	3	2026-02-21 23:42:00+03	active	16
+484	264	6	2026-02-20 00:42:00+03	active	89
+485	265	9	2026-10-12 03:00:00+03	active	18
+486	266	1	2026-05-10 18:22:00+03	cancelled	7
+487	266	14	2026-05-21 01:22:00+03	active	15
+488	266	2	2026-05-04 15:22:00+03	completed	100
+489	266	9	2026-05-03 13:22:00+03	active	10
+490	267	15	2026-04-03 16:25:00+03	completed	100
+491	267	6	2026-03-31 17:25:00+03	completed	100
+492	268	2	2025-10-01 06:00:00+03	completed	100
+493	268	6	2025-11-06 11:00:00+03	completed	100
+494	268	3	2025-10-06 23:00:00+03	cancelled	11
+495	269	2	2026-09-09 22:12:00+03	active	71
+496	270	7	2025-05-18 13:07:00+03	active	5
+497	271	2	2025-09-18 08:08:00+03	completed	100
+498	271	6	2025-08-23 23:08:00+03	active	24
+499	272	5	2026-06-16 07:46:00+03	active	70
+500	273	3	2026-05-23 09:20:00+03	completed	100
+501	274	10	2025-08-10 10:30:00+03	completed	100
+502	274	4	2025-08-01 02:30:00+03	active	77
+503	275	1	2026-09-07 04:36:00+03	active	42
+504	276	14	2026-07-03 10:30:00+03	completed	100
+505	277	12	2025-03-28 09:33:00+03	completed	100
+506	278	13	2025-05-03 19:36:00+03	cancelled	24
+507	278	11	2025-05-29 04:36:00+03	cancelled	25
+508	279	10	2026-01-05 16:35:00+03	active	94
+509	279	9	2026-01-24 02:35:00+03	active	45
+510	280	10	2026-02-28 04:10:00+03	completed	100
+511	280	4	2026-02-19 15:10:00+03	active	93
+512	281	6	2025-07-19 20:56:00+03	completed	100
+513	282	13	2026-10-04 15:06:00+03	active	24
+514	282	10	2026-10-10 14:00:00+03	active	77
+515	282	3	2026-10-01 14:06:00+03	active	65
+516	282	5	2026-10-04 13:06:00+03	cancelled	15
+517	283	6	2026-05-15 13:43:00+03	active	80
+518	284	6	2026-02-20 04:48:00+03	cancelled	31
+519	284	4	2026-03-11 17:48:00+03	active	92
+520	284	2	2026-03-23 06:48:00+03	cancelled	26
+521	284	11	2026-03-05 21:48:00+03	active	47
+522	285	15	2025-05-02 20:44:00+03	active	95
+523	286	3	2026-03-04 00:16:00+03	active	42
+524	287	15	2025-06-14 12:38:00+03	active	63
+525	287	13	2025-07-09 11:38:00+03	active	13
+526	287	11	2025-06-22 00:38:00+03	completed	100
+527	287	6	2025-06-25 14:38:00+03	active	54
+528	288	1	2025-10-24 12:11:00+03	completed	100
+529	289	10	2025-06-24 23:12:00+03	active	75
+530	289	1	2025-06-04 08:12:00+03	active	78
+531	290	3	2026-07-03 02:27:00+03	active	54
+532	290	14	2026-07-01 18:27:00+03	active	6
+533	290	6	2026-07-13 14:27:00+03	active	32
+534	291	9	2026-01-13 04:21:00+03	active	46
+535	292	5	2026-02-21 10:14:00+03	completed	100
+536	293	2	2025-12-15 21:41:00+03	active	69
+537	293	10	2025-11-19 22:41:00+03	active	70
+538	294	4	2025-10-27 06:25:00+03	completed	100
+539	294	5	2025-11-04 16:25:00+03	active	35
+540	295	14	2025-05-15 06:11:00+03	active	68
+541	296	5	2026-06-02 07:46:00+03	active	0
+542	296	6	2026-05-28 07:46:00+03	active	28
+543	297	3	2026-06-03 06:45:00+03	active	35
+544	298	3	2026-06-30 01:21:00+03	completed	100
+545	298	13	2026-07-09 05:21:00+03	active	78
+546	298	14	2026-07-04 09:21:00+03	cancelled	34
+547	299	10	2025-12-02 14:31:00+03	active	80
+548	299	4	2025-11-21 12:31:00+03	completed	100
+549	300	10	2026-03-12 11:32:00+03	cancelled	5
+\.
+
+
+--
+-- Data for Name: payments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.payments (payment_id, enrollment_id, amount, paid_at, method, status) FROM stdin;
+1	142	6000.00	2025-03-11 05:30:00+03	paypal	success
+2	377	8500.00	2025-03-11 17:24:00+03	card	success
+3	376	14000.00	2025-03-14 02:36:00+03	card	success
+4	463	39000.00	2025-03-17 19:17:00+03	sbp	success
+5	462	12000.00	2025-03-18 09:23:00+03	card	success
+6	393	8500.00	2025-03-21 06:53:00+03	sbp	success
+7	26	8500.00	2025-03-24 02:03:00+03	sbp	success
+8	263	4250.00	2025-03-25 00:27:00+03	sbp	success
+9	449	6000.00	2025-03-25 00:55:00+03	paypal	success
+10	452	12000.00	2025-03-25 10:47:00+03	card	success
+11	411	8000.00	2025-03-25 11:35:00+03	card	refunded
+12	391	12000.00	2025-03-25 13:01:00+03	sbp	success
+13	378	29000.00	2025-03-26 04:15:00+03	sbp	success
+14	290	9000.00	2025-03-26 15:36:00+03	sbp	success
+15	437	8500.00	2025-03-27 10:20:00+03	sbp	success
+16	505	8000.00	2025-03-28 18:58:00+03	sbp	success
+17	435	14000.00	2025-03-28 23:50:00+03	sbp	success
+18	412	21000.00	2025-03-30 08:04:00+03	card	failed
+19	459	4000.00	2025-03-30 11:18:00+03	card	success
+20	236	4000.00	2025-03-31 08:20:00+03	sbp	success
+21	392	3000.00	2025-04-01 22:04:00+03	sbp	success
+22	313	7000.00	2025-04-02 08:06:00+03	card	success
+23	85	13000.00	2025-04-03 01:05:00+03	sbp	success
+24	27	12000.00	2025-04-04 09:24:00+03	card	success
+25	86	8000.00	2025-04-05 16:19:00+03	card	success
+26	280	15000.00	2025-04-05 22:57:00+03	paypal	refunded
+27	8	4000.00	2025-04-06 21:25:00+03	card	success
+28	461	4500.00	2025-04-07 03:36:00+03	card	success
+29	450	7500.00	2025-04-07 06:05:00+03	paypal	success
+30	436	7000.00	2025-04-10 09:16:00+03	card	success
+31	240	14000.00	2025-04-10 17:10:00+03	sbp	refunded
+32	451	2333.33	2025-04-11 11:49:00+03	sbp	success
+33	458	8000.00	2025-04-14 07:41:00+03	card	success
+34	314	26000.00	2025-04-15 15:01:00+03	paypal	success
+35	16	12000.00	2025-04-15 22:24:00+03	card	success
+36	287	15000.00	2025-04-16 04:42:00+03	sbp	refunded
+37	434	19500.00	2025-04-17 19:59:00+03	paypal	success
+38	312	16000.00	2025-04-19 23:23:00+03	sbp	success
+39	7	9000.00	2025-04-21 07:48:00+03	card	success
+40	288	12000.00	2025-04-23 04:52:00+03	card	success
+41	26	8500.00	2025-04-23 05:45:00+03	sbp	success
+42	44	8000.00	2025-04-24 08:21:00+03	card	success
+43	263	4250.00	2025-04-24 13:56:00+03	sbp	success
+44	452	12000.00	2025-04-24 15:15:00+03	card	success
+45	28	29000.00	2025-04-25 06:14:00+03	sbp	success
+46	460	14000.00	2025-04-25 07:04:00+03	card	refunded
+47	505	8000.00	2025-04-27 23:36:00+03	sbp	success
+48	315	15000.00	2025-04-28 08:26:00+03	card	success
+49	17	17000.00	2025-04-28 22:14:00+03	card	success
+50	330	4500.00	2025-04-29 07:16:00+03	card	success
+51	459	4000.00	2025-04-30 02:11:00+03	card	success
+52	236	4000.00	2025-04-30 16:22:00+03	sbp	success
+53	392	3000.00	2025-05-02 08:43:00+03	sbp	success
+54	522	26000.00	2025-05-03 11:36:00+03	card	success
+55	85	13000.00	2025-05-03 14:44:00+03	sbp	success
+56	57	5000.00	2025-05-06 15:20:00+03	card	success
+57	8	4000.00	2025-05-06 22:23:00+03	card	success
+58	461	4500.00	2025-05-07 03:46:00+03	card	success
+59	15	3000.00	2025-05-07 10:50:00+03	card	success
+60	450	7500.00	2025-05-07 18:25:00+03	paypal	success
+61	157	2666.67	2025-05-10 11:32:00+03	card	success
+62	451	2333.33	2025-05-11 16:02:00+03	sbp	success
+63	329	8500.00	2025-05-12 16:42:00+03	card	success
+64	6	7000.00	2025-05-13 18:33:00+03	card	success
+65	208	15000.00	2025-05-13 22:30:00+03	card	success
+66	540	2000.00	2025-05-15 09:01:00+03	sbp	success
+67	156	8000.00	2025-05-17 04:29:00+03	card	success
+68	115	12000.00	2025-05-17 08:44:00+03	sbp	success
+69	434	19500.00	2025-05-17 22:59:00+03	paypal	success
+70	496	29000.00	2025-05-19 02:29:00+03	paypal	success
+71	116	8000.00	2025-05-19 12:28:00+03	sbp	success
+72	53	21000.00	2025-05-19 22:26:00+03	card	success
+73	220	3500.00	2025-05-22 01:56:00+03	sbp	success
+74	288	12000.00	2025-05-23 05:37:00+03	card	success
+75	215	7000.00	2025-05-23 19:45:00+03	card	failed
+76	372	7000.00	2025-05-24 04:05:00+03	card	refunded
+77	446	8500.00	2025-05-28 23:04:00+03	sbp	success
+78	507	17000.00	2025-05-29 04:50:00+03	card	refunded
+79	330	4500.00	2025-05-29 07:40:00+03	card	success
+80	269	4250.00	2025-05-31 07:14:00+03	sbp	success
+81	470	14000.00	2025-05-31 21:42:00+03	paypal	success
+82	46	12000.00	2025-05-31 22:43:00+03	sbp	failed
+83	268	6000.00	2025-05-31 23:00:00+03	sbp	success
+84	392	3000.00	2025-06-01 16:08:00+03	sbp	success
+85	341	8000.00	2025-06-02 06:48:00+03	card	success
+86	530	6000.00	2025-06-04 14:42:00+03	card	success
+87	57	5000.00	2025-06-05 20:46:00+03	card	success
+88	15	3000.00	2025-06-06 21:31:00+03	card	success
+89	373	8500.00	2025-06-06 22:21:00+03	paypal	failed
+90	45	8000.00	2025-06-07 16:41:00+03	card	success
+91	444	9000.00	2025-06-08 15:05:00+03	card	refunded
+92	157	2666.67	2025-06-10 00:35:00+03	card	success
+93	13	8000.00	2025-06-10 05:57:00+03	sbp	success
+94	214	16000.00	2025-06-10 19:53:00+03	sbp	failed
+95	451	2333.34	2025-06-10 20:11:00+03	sbp	success
+96	329	8500.00	2025-06-12 01:35:00+03	card	success
+97	65	3000.00	2025-06-12 09:19:00+03	sbp	success
+98	14	12000.00	2025-06-12 21:09:00+03	card	success
+99	400	21000.00	2025-06-13 06:15:00+03	card	success
+100	540	2000.00	2025-06-14 16:30:00+03	sbp	success
+101	524	13000.00	2025-06-14 18:11:00+03	sbp	success
+102	156	8000.00	2025-06-16 16:04:00+03	card	success
+103	445	4000.00	2025-06-17 18:50:00+03	sbp	success
+104	185	24000.00	2025-06-18 23:13:00+03	paypal	refunded
+105	207	8500.00	2025-06-20 09:20:00+03	card	failed
+106	66	12000.00	2025-06-20 12:40:00+03	card	success
+107	11	6000.00	2025-06-20 18:54:00+03	sbp	success
+108	159	3000.00	2025-06-20 19:29:00+03	sbp	success
+109	220	3500.00	2025-06-21 06:04:00+03	sbp	success
+110	187	14000.00	2025-06-22 02:34:00+03	sbp	success
+111	526	5666.67	2025-06-22 13:14:00+03	card	success
+112	186	9000.00	2025-06-23 04:21:00+03	card	success
+113	154	15000.00	2025-06-24 05:03:00+03	card	failed
+114	273	8500.00	2025-06-24 20:52:00+03	card	success
+115	529	7000.00	2025-06-25 01:16:00+03	sbp	success
+116	527	24000.00	2025-06-25 23:22:00+03	card	success
+117	158	21000.00	2025-06-26 02:01:00+03	card	success
+118	69	17000.00	2025-06-26 09:15:00+03	card	success
+119	107	21000.00	2025-06-26 09:20:00+03	card	success
+120	47	9000.00	2025-06-27 22:41:00+03	card	success
+121	18	8500.00	2025-06-28 18:28:00+03	card	success
+122	359	15000.00	2025-06-30 04:39:00+03	card	refunded
+123	269	4250.00	2025-06-30 08:41:00+03	sbp	success
+124	108	4500.00	2025-07-02 12:06:00+03	card	success
+125	530	6000.00	2025-07-04 21:40:00+03	card	success
+126	57	5000.00	2025-07-05 21:56:00+03	card	success
+127	15	3000.00	2025-07-06 22:33:00+03	card	success
+128	48	29000.00	2025-07-07 05:05:00+03	sbp	success
+129	387	24000.00	2025-07-09 12:57:00+03	card	success
+130	525	8500.00	2025-07-09 17:31:00+03	sbp	success
+131	157	2666.66	2025-07-10 01:22:00+03	card	success
+132	188	12000.00	2025-07-10 08:48:00+03	sbp	success
+133	339	24000.00	2025-07-10 09:26:00+03	sbp	success
+134	155	14000.00	2025-07-12 04:00:00+03	sbp	success
+135	190	9000.00	2025-07-12 04:17:00+03	card	success
+136	211	14000.00	2025-07-12 09:00:00+03	card	success
+137	97	19500.00	2025-07-12 15:14:00+03	card	success
+138	65	3000.00	2025-07-12 18:13:00+03	sbp	success
+139	360	8500.00	2025-07-13 13:28:00+03	sbp	success
+140	109	14500.00	2025-07-13 19:22:00+03	card	success
+141	152	12000.00	2025-07-14 01:49:00+03	card	success
+142	540	2000.00	2025-07-15 05:19:00+03	sbp	success
+143	524	13000.00	2025-07-15 07:01:00+03	sbp	success
+144	148	9000.00	2025-07-16 00:38:00+03	card	failed
+145	445	4000.00	2025-07-18 07:51:00+03	sbp	success
+146	203	7000.00	2025-07-19 19:24:00+03	sbp	success
+147	239	8500.00	2025-07-20 02:24:00+03	paypal	success
+148	512	24000.00	2025-07-20 05:26:00+03	paypal	success
+149	228	14000.00	2025-07-20 06:27:00+03	sbp	success
+150	12	9000.00	2025-07-20 07:44:00+03	sbp	success
+151	98	14000.00	2025-07-20 10:02:00+03	card	success
+152	66	12000.00	2025-07-20 19:17:00+03	card	success
+153	159	3000.00	2025-07-21 03:48:00+03	sbp	success
+154	189	7000.00	2025-07-22 09:44:00+03	sbp	success
+155	526	5666.67	2025-07-22 13:23:00+03	card	success
+156	202	8500.00	2025-07-23 13:07:00+03	sbp	refunded
+157	358	9000.00	2025-07-23 16:41:00+03	card	success
+158	171	39000.00	2025-07-23 16:57:00+03	card	failed
+159	2	24000.00	2025-07-26 04:20:00+03	sbp	success
+160	153	24000.00	2025-07-27 03:36:00+03	card	success
+161	388	6000.00	2025-07-29 20:55:00+03	sbp	success
+162	201	9000.00	2025-07-29 22:14:00+03	sbp	success
+163	386	29000.00	2025-07-30 17:13:00+03	card	success
+164	149	17000.00	2025-07-30 19:59:00+03	card	success
+165	3	15000.00	2025-07-31 08:53:00+03	sbp	success
+166	502	21000.00	2025-08-01 11:35:00+03	card	success
+167	108	4500.00	2025-08-02 01:30:00+03	card	success
+168	348	7000.00	2025-08-04 00:24:00+03	sbp	success
+169	471	5666.67	2025-08-04 15:22:00+03	card	success
+170	52	29000.00	2025-08-05 05:56:00+03	card	success
+171	227	6000.00	2025-08-05 12:03:00+03	card	success
+172	366	6000.00	2025-08-06 14:40:00+03	sbp	success
+173	146	12000.00	2025-08-08 17:57:00+03	sbp	success
+174	182	7000.00	2025-08-08 20:17:00+03	card	success
+175	250	6000.00	2025-08-09 09:03:00+03	card	success
+176	188	12000.00	2025-08-09 18:56:00+03	sbp	success
+177	209	6000.00	2025-08-10 12:25:00+03	paypal	success
+178	501	7000.00	2025-08-10 13:08:00+03	sbp	success
+179	147	12000.00	2025-08-11 11:22:00+03	paypal	success
+180	364	26000.00	2025-08-11 17:40:00+03	card	success
+181	97	19500.00	2025-08-11 20:34:00+03	card	success
+182	316	4500.00	2025-08-11 23:52:00+03	sbp	success
+183	49	9000.00	2025-08-12 16:50:00+03	sbp	success
+184	109	14500.00	2025-08-13 07:31:00+03	card	success
+185	184	9666.67	2025-08-13 13:10:00+03	sbp	success
+186	125	6000.00	2025-08-14 22:18:00+03	card	success
+187	170	6000.00	2025-08-15 08:53:00+03	card	success
+188	164	17000.00	2025-08-15 16:40:00+03	paypal	success
+189	101	24000.00	2025-08-17 03:02:00+03	card	success
+190	124	29000.00	2025-08-17 11:55:00+03	sbp	refunded
+191	226	8000.00	2025-08-18 02:56:00+03	card	success
+192	295	14000.00	2025-08-18 06:53:00+03	sbp	success
+193	203	7000.00	2025-08-18 22:49:00+03	sbp	success
+194	163	8500.00	2025-08-19 12:22:00+03	sbp	success
+195	229	21000.00	2025-08-20 23:45:00+03	sbp	success
+196	189	7000.00	2025-08-21 12:40:00+03	sbp	success
+197	526	5666.66	2025-08-21 20:48:00+03	card	success
+198	205	17000.00	2025-08-22 15:18:00+03	sbp	success
+199	259	29000.00	2025-08-22 20:26:00+03	card	success
+200	498	12000.00	2025-08-24 02:49:00+03	card	success
+201	51	7000.00	2025-08-24 15:06:00+03	card	refunded
+202	443	24000.00	2025-08-24 22:35:00+03	sbp	success
+203	365	7000.00	2025-08-26 13:06:00+03	sbp	success
+204	50	12000.00	2025-08-26 14:13:00+03	card	failed
+205	183	24000.00	2025-08-27 15:27:00+03	card	success
+206	306	12000.00	2025-08-28 23:22:00+03	sbp	success
+207	305	4000.00	2025-08-29 21:06:00+03	card	success
+208	23	15000.00	2025-08-31 01:35:00+03	card	success
+209	278	9000.00	2025-08-31 01:50:00+03	sbp	success
+210	81	7500.00	2025-09-01 15:43:00+03	card	success
+211	100	4500.00	2025-09-01 17:05:00+03	card	success
+212	471	5666.67	2025-09-03 21:55:00+03	card	success
+213	137	12000.00	2025-09-07 20:43:00+03	card	success
+214	296	8000.00	2025-09-07 21:08:00+03	sbp	success
+215	146	12000.00	2025-09-07 21:49:00+03	sbp	success
+216	261	4000.00	2025-09-08 15:56:00+03	card	success
+217	217	12000.00	2025-09-08 22:05:00+03	card	success
+218	399	9000.00	2025-09-10 17:19:00+03	card	success
+219	316	4500.00	2025-09-11 04:26:00+03	sbp	success
+220	184	9666.67	2025-09-12 14:18:00+03	sbp	success
+221	210	8500.00	2025-09-14 07:02:00+03	sbp	success
+222	170	6000.00	2025-09-14 11:34:00+03	card	success
+223	480	4500.00	2025-09-17 18:54:00+03	card	success
+224	497	15000.00	2025-09-18 17:20:00+03	paypal	success
+225	99	15000.00	2025-09-19 03:21:00+03	card	refunded
+226	145	14000.00	2025-09-19 08:35:00+03	card	success
+227	498	12000.00	2025-09-23 05:07:00+03	card	success
+228	398	14000.00	2025-09-23 10:30:00+03	sbp	success
+229	244	2000.00	2025-09-24 20:08:00+03	card	success
+230	365	7000.00	2025-09-25 17:06:00+03	sbp	success
+231	198	3000.00	2025-09-26 23:28:00+03	sbp	success
+232	306	12000.00	2025-09-28 05:04:00+03	sbp	success
+233	478	12000.00	2025-09-28 10:06:00+03	card	success
+234	260	6000.00	2025-09-29 04:05:00+03	sbp	success
+235	305	4000.00	2025-09-29 09:06:00+03	card	success
+236	492	7500.00	2025-10-01 14:21:00+03	card	success
+237	81	7500.00	2025-10-01 16:43:00+03	card	success
+238	100	4500.00	2025-10-02 00:40:00+03	card	success
+239	432	6000.00	2025-10-02 01:22:00+03	card	success
+240	262	2833.33	2025-10-03 19:53:00+03	paypal	success
+241	389	15000.00	2025-10-04 00:05:00+03	paypal	success
+242	471	5666.66	2025-10-04 11:00:00+03	card	success
+243	122	6000.00	2025-10-05 10:26:00+03	card	success
+244	22	29000.00	2025-10-07 01:33:00+03	card	success
+245	494	9000.00	2025-10-07 04:26:00+03	card	refunded
+246	479	2333.33	2025-10-07 14:29:00+03	card	success
+247	442	6000.00	2025-10-08 21:02:00+03	sbp	success
+248	123	12000.00	2025-10-09 02:02:00+03	sbp	success
+249	261	4000.00	2025-10-09 05:48:00+03	card	success
+250	184	9666.66	2025-10-12 17:31:00+03	sbp	success
+251	218	14000.00	2025-10-13 18:43:00+03	card	success
+252	210	8500.00	2025-10-14 20:42:00+03	sbp	success
+253	219	8500.00	2025-10-15 00:02:00+03	card	success
+254	433	5666.67	2025-10-15 11:04:00+03	sbp	success
+255	166	4250.00	2025-10-15 12:44:00+03	card	success
+256	403	14500.00	2025-10-16 14:35:00+03	card	success
+257	70	4250.00	2025-10-17 07:47:00+03	paypal	success
+258	480	4500.00	2025-10-18 07:25:00+03	card	success
+259	401	21000.00	2025-10-18 20:53:00+03	card	success
+260	331	17000.00	2025-10-18 21:57:00+03	card	success
+261	104	24000.00	2025-10-19 05:45:00+03	card	refunded
+262	243	21000.00	2025-10-22 14:45:00+03	card	success
+263	441	39000.00	2025-10-24 11:56:00+03	sbp	success
+264	528	12000.00	2025-10-25 01:33:00+03	card	success
+265	244	2000.00	2025-10-25 09:52:00+03	card	success
+266	111	12000.00	2025-10-25 21:58:00+03	card	success
+267	151	26000.00	2025-10-26 12:50:00+03	sbp	success
+268	105	7000.00	2025-10-26 16:44:00+03	card	success
+269	198	3000.00	2025-10-27 08:13:00+03	sbp	success
+270	538	21000.00	2025-10-27 14:40:00+03	card	success
+271	382	5000.00	2025-10-28 04:14:00+03	card	success
+272	106	15000.00	2025-10-28 05:45:00+03	card	success
+273	221	16000.00	2025-10-28 22:00:00+03	paypal	success
+274	478	12000.00	2025-10-29 00:14:00+03	card	success
+275	305	4000.00	2025-10-29 16:42:00+03	card	success
+276	402	24000.00	2025-10-29 16:42:00+03	paypal	success
+277	492	7500.00	2025-10-31 15:27:00+03	card	success
+278	432	6000.00	2025-11-01 06:31:00+03	card	success
+279	262	2833.33	2025-11-02 21:26:00+03	paypal	success
+280	539	8000.00	2025-11-04 17:12:00+03	sbp	success
+281	122	6000.00	2025-11-04 23:44:00+03	card	success
+282	72	8000.00	2025-11-04 23:47:00+03	paypal	success
+283	493	24000.00	2025-11-06 23:52:00+03	sbp	success
+284	479	2333.33	2025-11-07 00:17:00+03	card	success
+285	90	16000.00	2025-11-07 12:36:00+03	sbp	success
+286	442	6000.00	2025-11-08 01:04:00+03	sbp	success
+287	123	12000.00	2025-11-08 03:22:00+03	sbp	success
+288	261	4000.00	2025-11-08 17:30:00+03	card	success
+289	277	4000.00	2025-11-09 05:36:00+03	paypal	success
+290	39	9000.00	2025-11-09 11:03:00+03	card	success
+291	71	6000.00	2025-11-09 16:15:00+03	sbp	success
+292	219	8500.00	2025-11-14 01:35:00+03	card	success
+293	433	5666.67	2025-11-14 14:00:00+03	sbp	success
+294	166	4250.00	2025-11-14 16:40:00+03	card	success
+295	403	14500.00	2025-11-16 02:15:00+03	card	success
+296	56	7500.00	2025-11-16 02:38:00+03	card	success
+297	70	4250.00	2025-11-16 20:18:00+03	paypal	success
+298	380	12000.00	2025-11-16 23:21:00+03	card	success
+299	233	17000.00	2025-11-18 18:35:00+03	card	success
+300	537	3500.00	2025-11-20 11:39:00+03	sbp	success
+301	55	12000.00	2025-11-20 23:34:00+03	sbp	failed
+302	548	21000.00	2025-11-21 20:08:00+03	sbp	success
+303	469	39000.00	2025-11-22 14:36:00+03	card	refunded
+304	244	2000.00	2025-11-24 13:44:00+03	card	success
+305	110	24000.00	2025-11-25 15:57:00+03	card	success
+306	91	14000.00	2025-11-26 04:45:00+03	sbp	refunded
+307	37	16000.00	2025-11-27 01:50:00+03	paypal	success
+308	382	5000.00	2025-11-27 10:21:00+03	card	success
+309	232	12000.00	2025-11-28 17:17:00+03	card	success
+310	448	15000.00	2025-12-01 18:08:00+03	sbp	success
+311	547	7000.00	2025-12-03 04:28:00+03	sbp	success
+312	262	2833.34	2025-12-03 11:29:00+03	paypal	success
+313	357	6000.00	2025-12-06 19:55:00+03	sbp	success
+314	231	12000.00	2025-12-07 08:07:00+03	paypal	success
+315	479	2333.34	2025-12-07 08:27:00+03	card	success
+316	304	15000.00	2025-12-08 07:05:00+03	sbp	success
+317	277	4000.00	2025-12-09 15:49:00+03	paypal	success
+318	71	6000.00	2025-12-10 02:42:00+03	sbp	success
+319	384	7000.00	2025-12-10 17:07:00+03	sbp	success
+320	79	17000.00	2025-12-10 18:28:00+03	card	success
+321	130	16000.00	2025-12-12 09:42:00+03	card	success
+322	397	24000.00	2025-12-12 19:10:00+03	card	success
+323	447	24000.00	2025-12-14 12:14:00+03	card	success
+324	433	5666.66	2025-12-14 18:18:00+03	sbp	success
+325	230	5666.67	2025-12-16 00:15:00+03	paypal	success
+326	536	15000.00	2025-12-16 05:47:00+03	sbp	success
+327	56	7500.00	2025-12-16 11:53:00+03	card	success
+328	131	15000.00	2025-12-16 23:41:00+03	sbp	success
+329	180	24000.00	2025-12-19 01:48:00+03	sbp	success
+330	179	7000.00	2025-12-20 01:00:00+03	sbp	refunded
+331	537	3500.00	2025-12-21 02:13:00+03	sbp	success
+332	468	4000.00	2025-12-22 00:45:00+03	paypal	success
+333	80	4500.00	2025-12-22 04:28:00+03	sbp	success
+334	419	39000.00	2025-12-26 01:39:00+03	card	success
+335	382	5000.00	2025-12-27 15:40:00+03	card	success
+336	73	15000.00	2025-12-31 23:35:00+03	card	success
+337	303	6000.00	2025-12-31 23:40:00+03	card	success
+338	126	14500.00	2026-01-02 04:52:00+03	sbp	success
+339	414	21000.00	2026-01-05 19:47:00+03	card	success
+340	508	2333.33	2026-01-06 03:30:00+03	card	success
+341	383	5000.00	2026-01-06 20:45:00+03	card	success
+342	181	7500.00	2026-01-06 22:32:00+03	sbp	success
+343	75	12000.00	2026-01-07 14:33:00+03	card	success
+344	277	4000.00	2026-01-09 03:56:00+03	paypal	success
+345	396	17000.00	2026-01-09 11:25:00+03	sbp	success
+346	416	15000.00	2026-01-09 22:49:00+03	sbp	success
+347	384	7000.00	2026-01-09 23:00:00+03	sbp	success
+348	457	9000.00	2026-01-10 21:30:00+03	sbp	success
+349	225	29000.00	2026-01-11 03:44:00+03	card	success
+350	320	24000.00	2026-01-11 08:03:00+03	card	success
+351	456	39000.00	2026-01-11 15:45:00+03	sbp	success
+352	144	12000.00	2026-01-11 20:19:00+03	card	success
+353	455	15000.00	2026-01-13 01:50:00+03	card	success
+354	534	14000.00	2026-01-13 14:41:00+03	sbp	success
+355	223	14000.00	2026-01-15 02:57:00+03	paypal	success
+356	230	5666.67	2026-01-15 05:01:00+03	paypal	success
+357	281	2666.67	2026-01-15 20:13:00+03	card	success
+358	224	9000.00	2026-01-16 05:20:00+03	card	success
+359	431	8000.00	2026-01-16 08:40:00+03	card	success
+360	425	16000.00	2026-01-16 09:18:00+03	card	success
+361	29	14000.00	2026-01-18 20:27:00+03	card	success
+362	165	21000.00	2026-01-19 15:39:00+03	paypal	success
+363	74	17000.00	2026-01-19 18:35:00+03	card	success
+364	311	6000.00	2026-01-21 04:10:00+03	card	refunded
+365	80	4500.00	2026-01-21 09:28:00+03	sbp	success
+366	468	4000.00	2026-01-21 13:17:00+03	paypal	success
+367	367	12000.00	2026-01-22 11:36:00+03	card	success
+368	222	12000.00	2026-01-22 12:45:00+03	card	refunded
+369	272	29000.00	2026-01-22 18:33:00+03	sbp	success
+370	264	8500.00	2026-01-22 19:44:00+03	paypal	success
+371	1	9000.00	2026-01-22 21:17:00+03	sbp	success
+372	509	14000.00	2026-01-24 07:18:00+03	sbp	success
+373	294	8000.00	2026-01-27 23:23:00+03	card	success
+374	394	8000.00	2026-01-28 01:41:00+03	sbp	failed
+375	127	12000.00	2026-01-29 08:09:00+03	sbp	success
+376	417	8500.00	2026-01-30 01:00:00+03	sbp	success
+377	472	14000.00	2026-01-30 02:41:00+03	sbp	refunded
+378	321	15000.00	2026-01-30 15:02:00+03	card	success
+379	322	3500.00	2026-01-31 09:37:00+03	card	success
+380	126	14500.00	2026-02-01 18:41:00+03	sbp	success
+381	282	14000.00	2026-02-02 06:10:00+03	card	success
+382	143	15000.00	2026-02-03 20:15:00+03	card	success
+383	508	2333.33	2026-02-05 09:50:00+03	card	success
+384	383	5000.00	2026-02-06 06:46:00+03	card	success
+385	181	7500.00	2026-02-06 08:27:00+03	sbp	success
+386	197	12000.00	2026-02-06 23:30:00+03	card	success
+387	212	8000.00	2026-02-07 12:32:00+03	card	success
+388	42	8500.00	2026-02-08 12:40:00+03	card	success
+389	93	3500.00	2026-02-08 18:03:00+03	card	success
+390	213	8500.00	2026-02-12 02:55:00+03	paypal	success
+391	368	29000.00	2026-02-12 03:25:00+03	card	success
+392	230	5666.66	2026-02-14 07:32:00+03	paypal	success
+393	281	2666.67	2026-02-15 10:47:00+03	card	success
+394	43	3500.00	2026-02-15 22:09:00+03	card	success
+395	41	8000.00	2026-02-17 03:10:00+03	sbp	success
+396	128	4500.00	2026-02-19 00:30:00+03	sbp	success
+397	511	21000.00	2026-02-20 01:00:00+03	card	success
+398	235	8000.00	2026-02-20 02:50:00+03	sbp	success
+399	484	12000.00	2026-02-20 04:17:00+03	card	success
+400	234	29000.00	2026-02-20 09:16:00+03	card	refunded
+401	518	24000.00	2026-02-20 12:44:00+03	card	refunded
+402	535	8000.00	2026-02-21 21:25:00+03	sbp	success
+403	347	8000.00	2026-02-22 01:40:00+03	card	success
+404	349	21000.00	2026-02-22 07:36:00+03	card	success
+405	483	4500.00	2026-02-22 14:29:00+03	card	success
+406	20	8000.00	2026-02-26 03:25:00+03	sbp	success
+407	92	8000.00	2026-02-28 00:09:00+03	card	success
+408	510	7000.00	2026-02-28 17:20:00+03	card	success
+409	473	4250.00	2026-03-01 00:30:00+03	card	success
+410	350	29000.00	2026-03-01 03:36:00+03	card	success
+411	322	3500.00	2026-03-02 16:49:00+03	card	success
+412	351	12000.00	2026-03-03 00:04:00+03	card	success
+413	482	14500.00	2026-03-03 02:23:00+03	paypal	success
+414	523	9000.00	2026-03-04 03:40:00+03	paypal	success
+415	381	17000.00	2026-03-04 10:55:00+03	card	success
+416	21	4000.00	2026-03-05 06:52:00+03	card	success
+417	521	17000.00	2026-03-06 00:55:00+03	card	success
+418	508	2333.34	2026-03-07 21:55:00+03	card	success
+419	35	29000.00	2026-03-08 14:51:00+03	card	success
+420	383	5000.00	2026-03-08 18:00:00+03	card	success
+421	102	7000.00	2026-03-09 19:44:00+03	sbp	success
+422	175	8000.00	2026-03-09 22:59:00+03	card	refunded
+423	103	6000.00	2026-03-10 18:58:00+03	card	success
+424	93	3500.00	2026-03-10 21:45:00+03	card	success
+425	42	8500.00	2026-03-10 22:15:00+03	card	success
+426	83	8000.00	2026-03-11 00:04:00+03	paypal	success
+427	465	7000.00	2026-03-11 00:36:00+03	sbp	success
+428	519	21000.00	2026-03-11 19:32:00+03	card	success
+429	549	7000.00	2026-03-12 14:37:00+03	card	refunded
+430	371	26000.00	2026-03-14 07:04:00+03	card	success
+431	369	2833.33	2026-03-14 08:41:00+03	card	success
+432	213	8500.00	2026-03-14 12:20:00+03	paypal	success
+433	36	3500.00	2026-03-14 19:46:00+03	sbp	success
+434	120	8000.00	2026-03-17 09:25:00+03	card	success
+435	193	29000.00	2026-03-17 21:01:00+03	card	refunded
+436	192	9000.00	2026-03-17 21:41:00+03	card	success
+437	281	2666.66	2026-03-17 22:01:00+03	card	success
+438	43	3500.00	2026-03-17 23:41:00+03	card	success
+439	58	6000.00	2026-03-18 06:20:00+03	sbp	success
+440	466	17000.00	2026-03-18 06:43:00+03	sbp	success
+441	128	4500.00	2026-03-21 14:18:00+03	sbp	success
+442	121	24000.00	2026-03-21 15:11:00+03	card	success
+443	270	8500.00	2026-03-22 00:57:00+03	paypal	success
+444	484	12000.00	2026-03-22 08:01:00+03	card	success
+445	95	10500.00	2026-03-22 12:33:00+03	card	success
+446	84	19500.00	2026-03-22 16:16:00+03	card	success
+447	520	15000.00	2026-03-23 09:32:00+03	card	refunded
+448	347	8000.00	2026-03-24 15:06:00+03	card	success
+449	483	4500.00	2026-03-25 04:14:00+03	card	success
+450	191	19500.00	2026-03-26 12:33:00+03	sbp	success
+451	464	8000.00	2026-03-26 14:25:00+03	paypal	success
+452	62	8000.00	2026-03-26 17:00:00+03	card	success
+453	9	29000.00	2026-03-26 22:00:00+03	sbp	failed
+454	61	4000.00	2026-03-28 05:39:00+03	sbp	success
+455	346	7500.00	2026-03-28 05:42:00+03	card	success
+456	334	9000.00	2026-03-30 04:46:00+03	sbp	success
+457	92	8000.00	2026-03-30 12:12:00+03	card	success
+458	34	24000.00	2026-03-31 01:40:00+03	card	success
+459	473	4250.00	2026-03-31 12:53:00+03	card	success
+460	63	26000.00	2026-03-31 14:56:00+03	sbp	success
+461	40	14000.00	2026-03-31 17:33:00+03	sbp	success
+462	370	3000.00	2026-04-01 06:00:00+03	sbp	success
+463	491	24000.00	2026-04-01 08:08:00+03	card	success
+464	482	14500.00	2026-04-02 03:37:00+03	paypal	success
+465	119	8500.00	2026-04-02 16:56:00+03	card	success
+466	276	10500.00	2026-04-03 02:14:00+03	sbp	success
+467	490	26000.00	2026-04-03 22:59:00+03	card	success
+468	21	4000.00	2026-04-04 13:29:00+03	card	success
+469	418	16000.00	2026-04-05 02:53:00+03	sbp	success
+470	60	39000.00	2026-04-05 13:43:00+03	sbp	success
+471	301	8500.00	2026-04-05 14:36:00+03	card	success
+472	67	7000.00	2026-04-07 05:40:00+03	sbp	success
+473	59	9000.00	2026-04-07 16:17:00+03	card	success
+474	68	9000.00	2026-04-07 19:24:00+03	sbp	refunded
+475	102	7000.00	2026-04-09 09:33:00+03	sbp	success
+476	299	15000.00	2026-04-11 11:20:00+03	sbp	success
+477	88	39000.00	2026-04-12 07:33:00+03	paypal	success
+478	467	4000.00	2026-04-12 11:13:00+03	sbp	success
+479	369	2833.33	2026-04-13 17:47:00+03	card	success
+480	36	3500.00	2026-04-14 05:56:00+03	sbp	success
+481	64	4250.00	2026-04-15 07:41:00+03	sbp	success
+482	300	8000.00	2026-04-15 13:10:00+03	card	refunded
+483	298	29000.00	2026-04-16 12:57:00+03	sbp	success
+484	481	3500.00	2026-04-16 17:38:00+03	card	success
+485	58	6000.00	2026-04-17 13:22:00+03	sbp	success
+486	333	13000.00	2026-04-18 01:47:00+03	paypal	success
+487	427	16000.00	2026-04-18 20:56:00+03	card	success
+488	84	19500.00	2026-04-21 20:15:00+03	card	success
+489	95	10500.00	2026-04-21 21:22:00+03	card	success
+490	285	14000.00	2026-04-22 22:51:00+03	card	refunded
+491	347	8000.00	2026-04-23 18:37:00+03	card	success
+492	96	7000.00	2026-04-24 03:14:00+03	card	success
+493	429	10500.00	2026-04-24 12:58:00+03	sbp	success
+494	428	17000.00	2026-04-24 15:35:00+03	card	success
+495	286	6000.00	2026-04-25 00:18:00+03	sbp	success
+496	464	8000.00	2026-04-25 16:08:00+03	paypal	success
+497	62	8000.00	2026-04-26 00:03:00+03	card	success
+498	191	19500.00	2026-04-26 02:07:00+03	sbp	success
+499	361	8000.00	2026-04-26 09:56:00+03	card	success
+500	196	6000.00	2026-04-27 05:07:00+03	paypal	success
+501	61	4000.00	2026-04-27 08:48:00+03	sbp	success
+502	346	7500.00	2026-04-27 14:37:00+03	card	success
+503	385	7500.00	2026-04-27 23:41:00+03	card	success
+504	302	14000.00	2026-04-28 16:54:00+03	sbp	refunded
+505	238	26000.00	2026-05-01 10:53:00+03	card	success
+506	370	3000.00	2026-05-01 20:35:00+03	sbp	success
+507	375	24000.00	2026-05-01 23:56:00+03	card	success
+508	32	6000.00	2026-05-02 08:19:00+03	card	refunded
+509	276	10500.00	2026-05-03 03:29:00+03	sbp	success
+510	489	14000.00	2026-05-03 22:04:00+03	card	success
+511	21	4000.00	2026-05-04 16:44:00+03	card	success
+512	488	7500.00	2026-05-04 20:04:00+03	sbp	success
+513	453	3000.00	2026-05-05 08:30:00+03	paypal	success
+514	67	7000.00	2026-05-07 13:33:00+03	sbp	success
+515	89	14000.00	2026-05-11 04:11:00+03	sbp	success
+516	363	29000.00	2026-05-12 04:49:00+03	sbp	success
+517	438	8000.00	2026-05-12 07:19:00+03	card	success
+518	467	4000.00	2026-05-12 16:47:00+03	sbp	success
+519	345	3500.00	2026-05-12 21:06:00+03	sbp	success
+520	237	8500.00	2026-05-13 08:37:00+03	sbp	success
+521	87	9000.00	2026-05-13 18:13:00+03	card	success
+522	369	2833.34	2026-05-14 04:17:00+03	card	success
+523	362	8000.00	2026-05-15 12:07:00+03	sbp	success
+524	64	4250.00	2026-05-15 13:02:00+03	sbp	success
+525	517	24000.00	2026-05-15 18:56:00+03	sbp	success
+526	481	3500.00	2026-05-16 20:22:00+03	card	success
+527	333	13000.00	2026-05-18 11:57:00+03	paypal	success
+528	267	14000.00	2026-05-19 11:38:00+03	card	success
+529	4	4000.00	2026-05-19 17:32:00+03	paypal	success
+530	454	14000.00	2026-05-20 15:31:00+03	paypal	success
+531	487	6000.00	2026-05-21 13:07:00+03	card	success
+532	352	16000.00	2026-05-21 21:24:00+03	sbp	success
+533	265	16000.00	2026-05-22 07:37:00+03	card	success
+534	500	4500.00	2026-05-23 20:09:00+03	card	success
+535	476	5000.00	2026-05-24 07:56:00+03	sbp	success
+536	477	9000.00	2026-05-24 21:50:00+03	card	success
+537	429	10500.00	2026-05-25 01:20:00+03	sbp	success
+538	62	8000.00	2026-05-26 03:51:00+03	card	success
+539	167	21000.00	2026-05-26 16:42:00+03	sbp	success
+540	361	8000.00	2026-05-26 18:04:00+03	card	success
+541	356	6000.00	2026-05-27 20:40:00+03	paypal	success
+542	542	24000.00	2026-05-28 09:48:00+03	card	success
+543	385	7500.00	2026-05-28 09:56:00+03	card	success
+544	31	7000.00	2026-05-29 00:41:00+03	card	success
+545	354	9000.00	2026-05-29 08:13:00+03	sbp	success
+546	258	5333.33	2026-05-29 08:58:00+03	card	success
+547	370	3000.00	2026-06-01 02:06:00+03	sbp	success
+548	266	29000.00	2026-06-01 02:53:00+03	sbp	success
+549	355	4000.00	2026-06-02 00:52:00+03	card	success
+550	169	24000.00	2026-06-02 13:45:00+03	card	success
+551	541	8000.00	2026-06-02 19:40:00+03	card	success
+552	543	9000.00	2026-06-03 20:15:00+03	paypal	success
+553	488	7500.00	2026-06-04 06:52:00+03	sbp	success
+554	453	3000.00	2026-06-04 10:30:00+03	paypal	success
+555	343	12000.00	2026-06-05 19:33:00+03	card	success
+556	340	24000.00	2026-06-07 10:42:00+03	card	success
+557	204	29000.00	2026-06-07 20:05:00+03	card	success
+558	174	24000.00	2026-06-09 03:25:00+03	sbp	success
+559	254	12000.00	2026-06-10 06:26:00+03	paypal	success
+560	309	8000.00	2026-06-11 04:35:00+03	card	success
+561	438	8000.00	2026-06-11 14:54:00+03	card	success
+562	345	3500.00	2026-06-12 02:23:00+03	sbp	success
+563	467	4000.00	2026-06-12 04:22:00+03	sbp	success
+564	423	10500.00	2026-06-14 04:27:00+03	card	success
+565	114	14000.00	2026-06-16 03:09:00+03	card	failed
+566	344	14000.00	2026-06-16 04:28:00+03	card	success
+567	499	8000.00	2026-06-16 10:34:00+03	card	success
+568	297	12000.00	2026-06-16 18:02:00+03	card	success
+569	415	9000.00	2026-06-17 03:14:00+03	paypal	success
+570	206	5000.00	2026-06-17 04:05:00+03	card	success
+571	424	8000.00	2026-06-18 00:31:00+03	card	success
+572	4	4000.00	2026-06-18 22:11:00+03	paypal	success
+573	310	14000.00	2026-06-18 23:37:00+03	sbp	success
+574	253	29000.00	2026-06-20 04:25:00+03	card	success
+575	257	6000.00	2026-06-21 04:02:00+03	card	success
+576	413	15000.00	2026-06-21 20:43:00+03	sbp	success
+577	390	9000.00	2026-06-22 03:50:00+03	card	success
+578	500	4500.00	2026-06-23 08:03:00+03	card	success
+579	476	5000.00	2026-06-23 16:49:00+03	sbp	success
+580	361	8000.00	2026-06-25 18:09:00+03	card	success
+581	168	4000.00	2026-06-27 04:42:00+03	card	success
+582	308	24000.00	2026-06-27 22:32:00+03	card	refunded
+583	284	8500.00	2026-06-28 01:22:00+03	card	success
+584	307	8500.00	2026-06-28 04:58:00+03	paypal	success
+585	31	7000.00	2026-06-28 05:02:00+03	card	success
+586	173	8500.00	2026-06-28 09:11:00+03	sbp	success
+587	258	5333.33	2026-06-28 15:57:00+03	card	success
+588	113	9000.00	2026-06-28 17:38:00+03	sbp	success
+589	172	4500.00	2026-06-29 18:01:00+03	sbp	success
+590	544	3000.00	2026-06-30 06:54:00+03	sbp	success
+591	355	4000.00	2026-07-02 05:04:00+03	card	success
+592	532	6000.00	2026-07-02 05:44:00+03	card	success
+593	5	7000.00	2026-07-03 00:26:00+03	card	success
+594	531	9000.00	2026-07-03 07:03:00+03	sbp	success
+595	504	6000.00	2026-07-04 01:27:00+03	card	success
+596	343	12000.00	2026-07-06 09:13:00+03	card	success
+597	318	3000.00	2026-07-09 09:57:00+03	sbp	success
+598	545	2833.33	2026-07-09 16:02:00+03	card	success
+599	438	8000.00	2026-07-12 03:31:00+03	card	success
+600	332	2666.67	2026-07-13 14:54:00+03	sbp	success
+601	533	24000.00	2026-07-13 19:39:00+03	paypal	success
+602	423	10500.00	2026-07-14 10:02:00+03	card	success
+603	138	14000.00	2026-07-14 19:50:00+03	sbp	success
+604	406	26000.00	2026-07-16 21:48:00+03	sbp	success
+605	206	5000.00	2026-07-17 16:49:00+03	card	success
+606	424	8000.00	2026-07-18 08:34:00+03	card	success
+607	141	7000.00	2026-07-21 00:51:00+03	card	success
+608	283	12000.00	2026-07-21 08:37:00+03	sbp	success
+609	257	6000.00	2026-07-21 10:42:00+03	card	success
+610	439	10500.00	2026-07-22 00:21:00+03	card	success
+611	409	9000.00	2026-07-23 07:30:00+03	sbp	success
+612	476	5000.00	2026-07-24 04:09:00+03	sbp	success
+613	139	19500.00	2026-07-25 18:06:00+03	paypal	success
+614	440	3500.00	2026-07-27 01:36:00+03	paypal	success
+615	168	4000.00	2026-07-27 07:45:00+03	card	success
+616	279	24000.00	2026-07-28 04:08:00+03	sbp	success
+617	258	5333.34	2026-07-28 20:18:00+03	card	success
+618	140	9000.00	2026-07-29 19:31:00+03	paypal	success
+619	172	4500.00	2026-07-29 20:34:00+03	sbp	success
+620	405	9000.00	2026-07-29 21:48:00+03	sbp	refunded
+621	544	3000.00	2026-07-30 08:20:00+03	sbp	success
+622	374	14000.00	2026-07-31 03:58:00+03	sbp	success
+623	241	21000.00	2026-08-01 05:45:00+03	paypal	success
+624	355	4000.00	2026-08-01 14:15:00+03	card	success
+625	319	9666.67	2026-08-03 10:53:00+03	sbp	success
+626	25	6000.00	2026-08-03 23:43:00+03	card	success
+627	317	2833.33	2026-08-04 07:41:00+03	sbp	success
+628	426	4500.00	2026-08-05 20:49:00+03	card	success
+629	248	15000.00	2026-08-06 15:42:00+03	sbp	success
+630	275	8000.00	2026-08-07 07:02:00+03	sbp	success
+631	353	12000.00	2026-08-08 17:07:00+03	card	success
+632	318	3000.00	2026-08-09 00:01:00+03	sbp	success
+633	545	2833.33	2026-08-09 05:58:00+03	card	success
+634	274	26000.00	2026-08-09 22:30:00+03	sbp	success
+635	475	6000.00	2026-08-11 04:25:00+03	paypal	success
+636	136	10500.00	2026-08-12 15:56:00+03	sbp	success
+637	332	2666.67	2026-08-12 20:00:00+03	sbp	success
+638	404	15000.00	2026-08-14 10:10:00+03	paypal	refunded
+639	206	5000.00	2026-08-16 23:00:00+03	card	success
+640	424	8000.00	2026-08-17 22:35:00+03	card	success
+641	291	3000.00	2026-08-18 02:14:00+03	card	success
+642	246	24000.00	2026-08-18 16:47:00+03	sbp	success
+643	328	4500.00	2026-08-19 07:10:00+03	sbp	success
+644	338	7500.00	2026-08-20 11:46:00+03	card	success
+645	439	10500.00	2026-08-21 00:46:00+03	card	success
+646	325	12000.00	2026-08-24 05:17:00+03	card	refunded
+647	139	19500.00	2026-08-24 21:15:00+03	paypal	success
+648	242	12000.00	2026-08-25 09:14:00+03	card	success
+649	168	4000.00	2026-08-26 14:22:00+03	card	success
+650	440	3500.00	2026-08-26 15:17:00+03	paypal	success
+651	134	14000.00	2026-08-29 02:28:00+03	card	refunded
+652	544	3000.00	2026-08-29 20:23:00+03	sbp	success
+653	38	2000.00	2026-08-30 05:23:00+03	sbp	success
+654	251	8500.00	2026-08-30 10:31:00+03	sbp	success
+655	474	29000.00	2026-08-30 23:12:00+03	card	success
+656	176	7000.00	2026-08-31 03:31:00+03	sbp	success
+657	323	15000.00	2026-08-31 11:50:00+03	paypal	refunded
+658	324	6000.00	2026-08-31 21:47:00+03	sbp	success
+659	319	9666.67	2026-09-02 23:19:00+03	sbp	success
+660	317	2833.33	2026-09-03 21:20:00+03	sbp	success
+661	24	14000.00	2026-09-04 14:11:00+03	sbp	success
+662	426	4500.00	2026-09-05 04:22:00+03	card	success
+663	19	21000.00	2026-09-07 00:28:00+03	paypal	refunded
+664	161	4000.00	2026-09-07 00:29:00+03	sbp	success
+665	503	12000.00	2026-09-07 18:14:00+03	sbp	success
+666	135	4500.00	2026-09-08 03:46:00+03	sbp	success
+667	545	2833.34	2026-09-08 06:09:00+03	card	success
+668	247	9000.00	2026-09-08 13:31:00+03	card	success
+669	495	7500.00	2026-09-09 23:39:00+03	card	success
+670	252	15000.00	2026-09-10 13:34:00+03	card	success
+671	327	8500.00	2026-09-10 19:51:00+03	paypal	success
+672	245	7000.00	2026-09-11 04:07:00+03	card	success
+673	136	10500.00	2026-09-11 22:58:00+03	sbp	success
+674	430	12000.00	2026-09-12 04:21:00+03	card	success
+675	332	2666.66	2026-09-12 05:47:00+03	sbp	success
+676	162	14000.00	2026-09-14 15:05:00+03	card	success
+677	395	12000.00	2026-09-15 02:32:00+03	sbp	refunded
+678	178	4500.00	2026-09-15 20:25:00+03	sbp	success
+679	160	6000.00	2026-09-17 09:55:00+03	card	success
+680	291	3000.00	2026-09-17 13:17:00+03	card	success
+681	328	4500.00	2026-09-18 20:31:00+03	sbp	success
+682	338	7500.00	2026-09-19 20:48:00+03	card	success
+683	256	9666.67	2026-09-20 14:11:00+03	sbp	success
+684	133	6000.00	2026-09-20 22:53:00+03	paypal	success
+685	337	29000.00	2026-09-23 00:32:00+03	card	success
+686	292	15000.00	2026-09-23 10:27:00+03	paypal	success
+687	293	16000.00	2026-09-24 04:33:00+03	card	success
+688	326	14000.00	2026-09-26 16:51:00+03	paypal	refunded
+689	132	24000.00	2026-09-27 02:14:00+03	card	success
+690	118	7500.00	2026-09-27 23:46:00+03	sbp	success
+691	422	8000.00	2026-09-28 04:08:00+03	card	success
+692	38	2000.00	2026-09-29 18:40:00+03	sbp	success
+693	251	8500.00	2026-09-30 00:35:00+03	sbp	success
+694	515	9000.00	2026-10-01 22:34:00+03	card	success
+695	200	9000.00	2026-10-03 02:59:00+03	card	failed
+696	319	9666.66	2026-10-03 04:19:00+03	sbp	success
+697	317	2833.34	2026-10-04 05:09:00+03	sbp	success
+698	513	4250.00	2026-10-05 03:18:00+03	paypal	success
+699	271	24000.00	2026-10-05 23:46:00+03	card	success
+700	161	4000.00	2026-10-07 02:00:00+03	sbp	success
+701	77	16000.00	2026-10-08 07:17:00+03	sbp	success
+702	135	4500.00	2026-10-08 16:55:00+03	sbp	success
+703	165	5250.00	2026-10-09 16:00:00+03	paypal	pending
+704	541	2000.00	2026-10-09 16:00:00+03	card	pending
+705	495	7500.00	2026-10-10 01:47:00+03	card	success
+706	306	6000.00	2026-10-10 02:00:00+03	sbp	pending
+707	464	4000.00	2026-10-10 06:00:00+03	paypal	pending
+708	335	12000.00	2026-10-10 08:47:00+03	card	success
+709	2	6000.00	2026-10-10 10:00:00+03	sbp	pending
+710	182	1750.00	2026-10-10 13:00:00+03	card	pending
+711	216	16000.00	2026-10-10 14:21:00+03	card	success
+712	97	9750.00	2026-10-10 18:00:00+03	card	pending
+713	77	4000.00	2026-10-10 19:00:00+03	sbp	pending
+714	483	2250.00	2026-10-10 19:00:00+03	card	pending
+715	511	5250.00	2026-10-10 21:00:00+03	card	pending
+716	199	39000.00	2026-10-10 21:36:00+03	sbp	success
+717	543	2250.00	2026-10-11 02:00:00+03	paypal	pending
+718	514	7000.00	2026-10-11 03:03:00+03	card	success
+719	187	3500.00	2026-10-11 04:00:00+03	sbp	pending
+720	431	2000.00	2026-10-11 06:00:00+03	card	pending
+721	414	5250.00	2026-10-11 07:00:00+03	card	pending
+722	228	3500.00	2026-10-11 08:00:00+03	sbp	pending
+723	441	9750.00	2026-10-11 09:00:00+03	sbp	pending
+724	278	2250.00	2026-10-11 11:00:00+03	sbp	pending
+725	421	9000.00	2026-10-11 11:05:00+03	card	success
+726	22	7250.00	2026-10-11 17:00:00+03	card	pending
+727	408	4000.00	2026-10-11 18:32:00+03	card	success
+728	254	3000.00	2026-10-11 23:00:00+03	paypal	pending
+729	10	3000.00	2026-10-12 00:34:00+03	card	success
+730	231	3000.00	2026-10-12 01:00:00+03	paypal	pending
+731	377	2125.00	2026-10-12 02:00:00+03	card	pending
+732	341	2000.00	2026-10-12 04:00:00+03	card	pending
+733	100	2250.00	2026-10-12 06:00:00+03	card	pending
+734	388	1500.00	2026-10-12 06:00:00+03	sbp	pending
+735	150	12000.00	2026-10-12 07:22:00+03	sbp	refunded
+\.
+
+
+--
+-- Data for Name: students; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.students (student_id, full_name, email, phone, city, registered_at) FROM stdin;
+1	Сергей Соловьев	sergey.solovev21@yandex.ru	+79419283276	Воронеж	2026-01-03 13:16:00+03
+2	Никита Смирнов	nikita.smirnov30@gmail.com	+79641395376	Новосибирск	2025-06-25 05:44:00+03
+3	Кирилл Виноградов	kirill.vinogradov34@outlook.com	+79653287101	\N	2026-05-03 13:50:00+03
+4	Полина Кузнецова	polina.kuznetsova50@outlook.com	+79784801845	Новосибирск	2026-06-15 00:33:00+03
+5	Павел Морозов	pavel.morozov65@mail.ru	+79148932528	Нижний Новгород	2025-04-12 09:22:00+03
+6	Алексей Соловьев	aleksey.solovev40@mail.ru	\N	Пермь	2025-03-06 07:55:00+03
+7	Алексей Виноградов	aleksey.vinogradov99@mail.ru	+79782489638	Самара	2026-03-15 11:41:00+03
+8	Алина Соловьева	alina.soloveva57@outlook.com	+79315098393	Ростов-на-Дону	2026-09-30 07:15:00+03
+9	Алексей Смирнов	aleksey.smirnov43@gmail.com	+79473829973	Санкт-Петербург	2025-06-09 20:48:00+03
+10	Михаил Соловьев	mikhail.solovev55@outlook.com	+79010651333	Самара	2025-04-05 19:52:00+03
+11	Егор Новиков	egor.novikov10@outlook.com	+79810801326	Самара	2025-05-27 18:47:00+03
+12	Елена Васильева	elena.vasileva1@outlook.com	+79746872343	Воронеж	2026-08-08 15:13:00+03
+13	Никита Смирнов	nikita.smirnov7@outlook.com	+79820812191	Уфа	2026-02-08 21:53:00+03
+14	Андрей Смирнов	andrey.smirnov80@gmail.com	+79998543534	Ростов-на-Дону	2025-08-28 05:18:00+03
+15	Никита Кузнецов	nikita.kuznetsov2@outlook.com	+79911838425	Казань	2026-07-29 02:37:00+03
+16	Данил Виноградов	danil.vinogradov91@yandex.ru	+79808412411	Казань	2025-03-20 05:43:00+03
+17	Ксения Волкова	kseniya.volkova27@yandex.ru	+79401640052	Краснодар	2026-01-12 04:13:00+03
+18	Екатерина Виноградова	ekaterina.vinogradova2@gmail.com	\N	Нижний Новгород	2026-05-07 16:58:00+03
+19	Елена Зайцева	elena.zaytseva17@gmail.com	+79053315869	Новосибирск	2026-05-02 02:05:00+03
+20	Юлия Лебедева	yuliya.lebedeva53@gmail.com	+79563421607	Краснодар	2026-02-22 03:08:00+03
+21	Данил Новиков	danil.novikov29@gmail.com	+79654145868	Казань	2025-11-02 09:53:00+03
+22	Артем Смирнов	artem.smirnov14@outlook.com	+79569816934	Москва	2026-08-22 11:33:00+03
+23	Юлия Виноградова	yuliya.vinogradova88@mail.ru	+79159514846	Казань	2025-11-06 21:16:00+03
+24	Ольга Зайцева	olga.zaytseva86@outlook.com	+79299468044	Уфа	2026-03-05 20:10:00+03
+25	Наталья Павлова	natalya.pavlova57@outlook.com	+79872148951	Екатеринбург	2026-02-08 12:41:00+03
+26	Елена Иванова	elena.ivanova6@mail.ru	+79917693676	Пермь	2026-01-31 05:19:00+03
+27	Роман Попов	roman.popov55@mail.ru	+79870831727	Нижний Новгород	2025-04-11 16:22:00+03
+28	Алиса Павлова	alisa.pavlova79@outlook.com	+79872774348	Казань	2025-05-28 13:45:00+03
+29	Павел Петров	pavel.petrov31@yandex.ru	+79812236231	Воронеж	2025-08-08 20:39:00+03
+30	Иван Козлов	ivan.kozlov54@outlook.com	+79909670546	Пермь	2025-08-03 16:13:00+03
+31	Полина Новикова	polina.novikova63@mail.ru	+79706562729	Самара	2025-04-09 09:02:00+03
+32	Алина Иванова	alina.ivanova11@outlook.com	+79720465375	\N	2025-10-26 21:43:00+03
+33	Екатерина Морозова	ekaterina.morozova11@outlook.com	\N	Екатеринбург	2025-04-03 08:38:00+03
+34	Юлия Смирнова	yuliya.smirnova97@gmail.com	+79309232719	Казань	2026-02-25 19:16:00+03
+35	Елена Орлова	elena.orlova78@gmail.com	+79241904966	Пермь	2026-03-18 07:23:00+03
+36	Ольга Попова	olga.popova90@yandex.ru	+79919058651	Москва	2025-05-06 13:39:00+03
+37	Светлана Семенова	svetlana.semenova14@outlook.com	+79726284987	Пермь	2025-06-17 20:08:00+03
+38	Наталья Новикова	natalya.novikova12@yandex.ru	+79379965075	Нижний Новгород	2026-04-03 18:47:00+03
+39	Наталья Морозова	natalya.morozova77@yandex.ru	+79831367837	Москва	2025-05-22 19:10:00+03
+40	Максим Васильев	maksim.vasilev89@mail.ru	+79957885685	Казань	2025-10-11 11:31:00+03
+41	Максим Попов	maksim.popov93@mail.ru	+79823374989	Екатеринбург	2025-12-22 06:07:00+03
+42	Никита Лебедев	nikita.lebedev39@gmail.com	+79240084271	Краснодар	2026-09-24 15:42:00+03
+43	Никита Лебедев	nikita.lebedev7@yandex.ru	+79711671902	Санкт-Петербург	2026-05-07 15:41:00+03
+44	Мария Виноградова	mariya.vinogradova98@outlook.com	+79938677496	Москва	2025-11-28 15:21:00+03
+45	Ксения Попова	kseniya.popova98@mail.ru	+79412328120	Уфа	2025-08-14 19:16:00+03
+46	Иван Новиков	ivan.novikov37@yandex.ru	+79713493618	Казань	2026-02-18 13:51:00+03
+47	Мария Смирнова	mariya.smirnova22@yandex.ru	+79947174648	Санкт-Петербург	2025-04-02 18:32:00+03
+48	Алиса Зайцева	alisa.zaytseva95@yandex.ru	+79013990490	Ростов-на-Дону	2026-04-10 18:27:00+03
+49	Артем Лебедев	artem.lebedev75@outlook.com	+79717565512	Краснодар	2025-11-03 20:16:00+03
+50	Михаил Виноградов	mikhail.vinogradov5@outlook.com	\N	\N	2026-01-21 23:53:00+03
+51	Кирилл Иванов	kirill.ivanov85@outlook.com	+79385977034	Казань	2025-03-24 05:01:00+03
+52	Павел Семенов	pavel.semenov16@gmail.com	+79932480861	Санкт-Петербург	2026-02-19 06:31:00+03
+53	Елена Семенова	elena.semenova92@yandex.ru	+79467737826	Пермь	2026-03-25 14:28:00+03
+54	Светлана Кузнецова	svetlana.kuznetsova36@outlook.com	+79840449972	Нижний Новгород	2025-07-06 16:30:00+03
+55	Роман Виноградов	roman.vinogradov49@outlook.com	+79339636057	\N	2025-09-11 21:18:00+03
+56	Елена Семенова	elena.semenova5@mail.ru	+79951718702	Санкт-Петербург	2025-08-13 13:51:00+03
+57	Артем Волков	artem.volkov80@outlook.com	+79586578091	Казань	2026-02-08 13:17:00+03
+58	Ксения Кузнецова	kseniya.kuznetsova56@gmail.com	+79172400504	Новосибирск	2025-10-04 22:33:00+03
+59	Михаил Богданов	mikhail.bogdanov88@mail.ru	+79196937923	Краснодар	2025-06-21 13:44:00+03
+60	Иван Павлов	ivan.pavlov37@mail.ru	\N	Ростов-на-Дону	2025-10-18 15:41:00+03
+61	Ксения Морозова	kseniya.morozova59@yandex.ru	+79671369594	Ростов-на-Дону	2025-12-09 09:07:00+03
+62	Иван Богданов	ivan.bogdanov88@gmail.com	+79743953394	Ростов-на-Дону	2026-05-19 13:54:00+03
+63	Татьяна Павлова	tatyana.pavlova5@yandex.ru	+79145623285	Казань	2025-04-11 17:02:00+03
+64	Татьяна Семенова	tatyana.semenova38@yandex.ru	+79712368516	Санкт-Петербург	2026-09-23 01:26:00+03
+65	Сергей Морозов	sergey.morozov75@outlook.com	+79513709859	Ростов-на-Дону	2026-02-22 13:56:00+03
+66	Алиса Петрова	alisa.petrova84@outlook.com	+79004711382	Ростов-на-Дону	2025-09-04 19:37:00+03
+67	Ксения Виноградова	kseniya.vinogradova54@mail.ru	+79179640537	Нижний Новгород	2025-07-09 02:06:00+03
+68	Сергей Соловьев	sergey.solovev70@yandex.ru	\N	Краснодар	2025-12-29 03:53:00+03
+69	Максим Орлов	maksim.orlov3@gmail.com	+79329318393	Новосибирск	2026-02-10 23:11:00+03
+70	Полина Иванова	polina.ivanova36@mail.ru	+79842102053	Казань	2025-11-10 09:49:00+03
+71	Павел Зайцев	pavel.zaytsev68@gmail.com	+79775891783	Ростов-на-Дону	2026-08-23 10:10:00+03
+72	Дарья Иванова	darya.ivanova8@outlook.com	+79617711592	Уфа	2026-08-01 05:43:00+03
+73	Виктория Волкова	viktoriya.volkova49@yandex.ru	+79961183673	Краснодар	2025-08-09 23:08:00+03
+74	Павел Попов	pavel.popov41@outlook.com	+79452711116	Нижний Новгород	2026-06-30 10:13:00+03
+75	Виктория Смирнова	viktoriya.smirnova76@yandex.ru	+79656049451	Новосибирск	2025-02-22 17:47:00+03
+76	Ольга Попова	olga.popova45@yandex.ru	+79493689980	Казань	2026-01-07 09:49:00+03
+77	Татьяна Волкова	tatyana.volkova45@gmail.com	+79296120183	Нижний Новгород	2025-09-16 20:31:00+03
+78	Артем Волков	artem.volkov73@gmail.com	+79229014767	Екатеринбург	2025-07-11 20:43:00+03
+79	Мария Соловьева	mariya.soloveva56@gmail.com	+79978403690	Екатеринбург	2026-09-30 03:41:00+03
+80	Юлия Морозова	yuliya.morozova38@yandex.ru	+79762268388	Пермь	2025-10-10 07:35:00+03
+81	Иван Павлов	ivan.pavlov10@yandex.ru	+79966416052	Нижний Новгород	2025-06-22 11:02:00+03
+82	Данил Попов	danil.popov32@outlook.com	+79816453521	Воронеж	2025-05-02 13:53:00+03
+83	Алиса Соловьева	alisa.soloveva45@mail.ru	+79243292127	Уфа	2025-06-18 15:12:00+03
+84	Илья Богданов	ilya.bogdanov83@yandex.ru	+79527177449	Санкт-Петербург	2026-08-10 22:28:00+03
+85	Егор Смирнов	egor.smirnov8@yandex.ru	+79119986798	\N	2026-08-25 19:02:00+03
+86	Ольга Волкова	olga.volkova78@outlook.com	+79071518203	Воронеж	2025-07-15 19:27:00+03
+87	Наталья Соловьева	natalya.soloveva37@outlook.com	+79590515186	Ростов-на-Дону	2025-12-21 01:14:00+03
+88	Полина Соколова	polina.sokolova43@gmail.com	+79254629148	Нижний Новгород	2025-09-16 13:10:00+03
+89	Алина Голубева	alina.golubeva12@outlook.com	+79054235733	Казань	2026-05-20 05:56:00+03
+90	Мария Голубева	mariya.golubeva99@gmail.com	+79929622292	Нижний Новгород	2025-07-16 08:34:00+03
+91	Ольга Павлова	olga.pavlova79@yandex.ru	+79738347359	Казань	2025-07-12 19:11:00+03
+92	Виктория Голубева	viktoriya.golubeva54@mail.ru	+79924075818	\N	2026-06-02 00:55:00+03
+93	Егор Голубев	egor.golubev19@outlook.com	\N	Нижний Новгород	2026-02-21 19:04:00+03
+94	Екатерина Смирнова	ekaterina.smirnova51@yandex.ru	+79153051522	Краснодар	2026-08-29 00:02:00+03
+95	Елена Семенова	elena.semenova58@gmail.com	+79043289861	Санкт-Петербург	2025-12-16 02:41:00+03
+96	Михаил Орлов	mikhail.orlov59@gmail.com	+79798089324	Нижний Новгород	2025-07-25 09:21:00+03
+97	Михаил Лебедев	mikhail.lebedev86@gmail.com	+79518888806	Самара	2025-06-13 08:20:00+03
+98	Татьяна Иванова	tatyana.ivanova46@gmail.com	+79195205852	Ростов-на-Дону	2025-06-18 11:30:00+03
+99	Дмитрий Кузнецов	dmitriy.kuznetsov92@outlook.com	\N	Екатеринбург	2026-03-15 08:10:00+03
+100	Наталья Петрова	natalya.petrova66@outlook.com	+79874034505	Нижний Новгород	2026-01-01 06:09:00+03
+101	Михаил Павлов	mikhail.pavlov50@yandex.ru	+79775841616	Нижний Новгород	2026-04-05 16:42:00+03
+102	Никита Петров	nikita.petrov40@outlook.com	+79627570596	Москва	2025-12-29 13:10:00+03
+103	Сергей Васильев	sergey.vasilev47@mail.ru	+79297021355	Уфа	2025-09-09 15:58:00+03
+104	Егор Соловьев	egor.solovev48@outlook.com	+79928565431	Краснодар	2026-09-10 10:49:00+03
+105	Алиса Виноградова	alisa.vinogradova16@yandex.ru	+79739473121	Пермь	2025-07-02 04:03:00+03
+106	Алексей Волков	aleksey.volkov86@yandex.ru	+79884422583	Новосибирск	2026-06-05 03:10:00+03
+107	Егор Иванов	egor.ivanov47@yandex.ru	+79829114678	Уфа	2025-08-12 20:08:00+03
+108	Никита Кузнецов	nikita.kuznetsov58@outlook.com	+79528922680	Казань	2026-06-01 17:51:00+03
+109	Никита Новиков	nikita.novikov45@yandex.ru	+79438424981	Уфа	2025-05-10 13:50:00+03
+110	Елена Лебедева	elena.lebedeva85@yandex.ru	+79900109439	Москва	2025-08-06 14:20:00+03
+111	Сергей Виноградов	sergey.vinogradov38@yandex.ru	+79647102767	Уфа	2025-06-19 03:39:00+03
+112	Данил Волков	danil.volkov94@yandex.ru	+79258815371	Новосибирск	2026-01-06 19:45:00+03
+113	Артем Васильев	artem.vasilev79@outlook.com	+79259532787	Москва	2025-05-15 00:29:00+03
+114	Михаил Голубев	mikhail.golubev59@mail.ru	+79500479748	Новосибирск	2026-09-29 06:33:00+03
+115	Ксения Соловьева	kseniya.soloveva98@outlook.com	+79609835841	\N	2025-09-06 17:32:00+03
+116	Светлана Орлова	svetlana.orlova88@gmail.com	+79165585239	Москва	2025-05-03 21:28:00+03
+117	Дмитрий Волков	dmitriy.volkov61@outlook.com	+79825952694	Воронеж	2025-10-27 17:07:00+03
+118	Ксения Богданова	kseniya.bogdanova39@outlook.com	+79551694097	\N	2026-01-08 13:10:00+03
+119	Ольга Смирнова	olga.smirnova75@outlook.com	+79962309130	Новосибирск	2025-07-12 23:34:00+03
+120	Максим Зайцев	maksim.zaytsev65@outlook.com	+79028385786	Воронеж	2025-11-20 04:31:00+03
+121	Никита Морозов	nikita.morozov79@outlook.com	+79348434437	Воронеж	2025-11-16 18:38:00+03
+122	Юлия Морозова	yuliya.morozova37@gmail.com	+79866524041	Казань	2025-10-17 19:19:00+03
+123	Ольга Козлова	olga.kozlova69@yandex.ru	+79421993308	Москва	2026-02-17 13:46:00+03
+124	Никита Семенов	nikita.semenov13@mail.ru	\N	Ростов-на-Дону	2025-03-23 04:34:00+03
+125	Алиса Семенова	alisa.semenova62@mail.ru	+79454019380	Новосибирск	2026-04-10 20:04:00+03
+126	Анна Васильева	anna.vasileva64@mail.ru	+79400499154	Воронеж	2025-06-28 13:26:00+03
+127	Дмитрий Голубев	dmitriy.golubev60@yandex.ru	+79152742054	Екатеринбург	2025-03-04 12:12:00+03
+128	Данил Васильев	danil.vasilev55@yandex.ru	\N	Краснодар	2026-07-02 04:52:00+03
+129	Максим Иванов	maksim.ivanov34@outlook.com	+79454990453	Краснодар	2026-08-04 12:53:00+03
+130	Михаил Голубев	mikhail.golubev91@yandex.ru	+79459332727	Воронеж	2025-09-19 20:16:00+03
+131	Юлия Виноградова	yuliya.vinogradova86@mail.ru	+79918785191	Воронеж	2026-08-04 16:03:00+03
+132	Кирилл Соколов	kirill.sokolov22@yandex.ru	+79713971870	Самара	2025-06-30 05:28:00+03
+133	Иван Виноградов	ivan.vinogradov60@yandex.ru	+79640391065	Санкт-Петербург	2026-08-02 16:57:00+03
+134	Дарья Смирнова	darya.smirnova37@outlook.com	+79265676618	Нижний Новгород	2026-05-23 13:05:00+03
+135	Кирилл Васильев	kirill.vasilev68@mail.ru	+79300478686	Нижний Новгород	2026-02-14 02:31:00+03
+136	Максим Попов	maksim.popov5@outlook.com	+79033119079	Москва	2026-08-19 02:13:00+03
+137	Максим Виноградов	maksim.vinogradov28@gmail.com	+79439599534	Екатеринбург	2026-05-13 12:27:00+03
+138	Артем Смирнов	artem.smirnov72@mail.ru	+79687056856	Самара	2025-08-15 05:41:00+03
+139	Кирилл Семенов	kirill.semenov31@mail.ru	+79270866882	Екатеринбург	2025-09-05 02:44:00+03
+140	Алексей Павлов	aleksey.pavlov48@gmail.com	+79304699013	Екатеринбург	2025-03-14 03:30:00+03
+141	Наталья Петрова	natalya.petrova2@mail.ru	+79173936385	Воронеж	2025-12-21 21:31:00+03
+142	Татьяна Морозова	tatyana.morozova47@outlook.com	+79753556093	Воронеж	2026-05-11 09:44:00+03
+143	Полина Зайцева	polina.zaytseva38@mail.ru	+79369378547	Пермь	2025-05-22 19:50:00+03
+144	Елена Соколова	elena.sokolova93@outlook.com	+79808010062	Новосибирск	2026-02-13 07:15:00+03
+145	Кирилл Павлов	kirill.pavlov48@gmail.com	+79977008860	Казань	2026-09-19 17:14:00+03
+146	Татьяна Иванова	tatyana.ivanova65@outlook.com	+79211823398	\N	2026-01-21 22:43:00+03
+147	Никита Васильев	nikita.vasilev59@mail.ru	+79341016668	Москва	2025-06-07 08:20:00+03
+148	Мария Семенова	mariya.semenova56@yandex.ru	+79180339740	Казань	2026-07-22 12:01:00+03
+149	Полина Смирнова	polina.smirnova23@yandex.ru	\N	\N	2026-03-08 15:51:00+03
+150	Светлана Васильева	svetlana.vasileva10@yandex.ru	+79396856218	Самара	2025-10-18 08:54:00+03
+151	Алексей Волков	aleksey.volkov78@outlook.com	+79504773586	Уфа	2025-07-22 04:17:00+03
+152	Мария Орлова	mariya.orlova38@mail.ru	+79142626551	Краснодар	2026-07-06 09:41:00+03
+153	Артем Попов	artem.popov17@gmail.com	+79788861015	Уфа	2025-03-19 07:22:00+03
+154	Светлана Васильева	svetlana.vasileva2@yandex.ru	+79183982622	Краснодар	2026-01-05 00:43:00+03
+155	Дмитрий Зайцев	dmitriy.zaytsev36@outlook.com	+79154379937	Москва	2026-06-20 05:41:00+03
+156	Наталья Орлова	natalya.orlova49@yandex.ru	+79692459375	Казань	2026-04-08 21:40:00+03
+157	Алина Семенова	alina.semenova74@mail.ru	+79465193982	Краснодар	2025-03-23 09:14:00+03
+158	Ольга Павлова	olga.pavlova38@gmail.com	+79672434266	Краснодар	2026-07-23 19:22:00+03
+159	Виктория Голубева	viktoriya.golubeva89@outlook.com	+79589113529	Ростов-на-Дону	2026-08-22 15:19:00+03
+160	Юлия Волкова	yuliya.volkova56@gmail.com	\N	Пермь	2026-01-16 02:28:00+03
+161	Полина Богданова	polina.bogdanova29@outlook.com	+79798250714	Пермь	2025-08-08 07:53:00+03
+162	Артем Волков	artem.volkov59@mail.ru	+79571775140	Нижний Новгород	2026-06-12 09:06:00+03
+163	Алина Лебедева	alina.lebedeva95@mail.ru	+79825867362	Самара	2026-03-30 13:18:00+03
+164	Павел Орлов	pavel.orlov26@outlook.com	+79603341918	Екатеринбург	2026-03-29 22:40:00+03
+165	Артем Семенов	artem.semenov68@yandex.ru	+79969155792	Санкт-Петербург	2025-12-06 14:23:00+03
+166	Наталья Попова	natalya.popova31@yandex.ru	+79528669296	Ростов-на-Дону	2025-07-31 04:29:00+03
+167	Алиса Лебедева	alisa.lebedeva72@mail.ru	+79225790507	Самара	2026-05-21 03:08:00+03
+168	Виктория Семенова	viktoriya.semenova53@outlook.com	+79772190340	Казань	2025-12-30 02:26:00+03
+169	Егор Богданов	egor.bogdanov96@outlook.com	+79191485807	Санкт-Петербург	2025-03-27 03:33:00+03
+170	Алина Новикова	alina.novikova39@gmail.com	+79517133959	Новосибирск	2025-07-26 04:21:00+03
+171	Светлана Козлова	svetlana.kozlova8@yandex.ru	+79982544948	\N	2026-07-02 05:12:00+03
+172	Иван Морозов	ivan.morozov84@mail.ru	+79232536729	Самара	2026-01-04 13:34:00+03
+173	Сергей Кузнецов	sergey.kuznetsov52@yandex.ru	+79577590175	Екатеринбург	2026-08-03 16:35:00+03
+174	Светлана Козлова	svetlana.kozlova64@yandex.ru	+79458929750	\N	2026-08-21 06:20:00+03
+175	Анна Попова	anna.popova21@outlook.com	+79632424154	Ростов-на-Дону	2026-07-14 22:18:00+03
+176	Михаил Петров	mikhail.petrov93@mail.ru	+79110371293	Москва	2025-04-23 12:32:00+03
+177	Никита Попов	nikita.popov55@mail.ru	+79361115542	Ростов-на-Дону	2025-09-11 05:19:00+03
+178	Кирилл Богданов	kirill.bogdanov2@mail.ru	+79326973112	Самара	2026-06-02 15:14:00+03
+179	Михаил Волков	mikhail.volkov18@mail.ru	+79138999404	Воронеж	2026-03-10 17:22:00+03
+180	Михаил Петров	mikhail.petrov83@gmail.com	+79376137918	Нижний Новгород	2026-09-24 22:01:00+03
+181	Данил Богданов	danil.bogdanov54@yandex.ru	+79271091043	Самара	2026-08-28 08:10:00+03
+182	Алина Голубева	alina.golubeva99@outlook.com	+79618892414	Екатеринбург	2026-07-18 17:02:00+03
+183	Елена Виноградова	elena.vinogradova42@outlook.com	+79146303161	Москва	2025-06-29 14:22:00+03
+184	Павел Лебедев	pavel.lebedev16@gmail.com	+79027588425	Казань	2026-05-30 10:11:00+03
+185	Мария Иванова	mariya.ivanova43@outlook.com	+79149177850	Нижний Новгород	2025-05-13 15:50:00+03
+186	Роман Попов	roman.popov74@gmail.com	+79800030756	Москва	2026-05-07 04:01:00+03
+187	Алиса Зайцева	alisa.zaytseva29@yandex.ru	+79541951802	Самара	2026-02-20 17:58:00+03
+188	Егор Петров	egor.petrov40@yandex.ru	\N	Екатеринбург	2025-06-27 09:37:00+03
+189	Роман Петров	roman.petrov95@mail.ru	+79973832060	Ростов-на-Дону	2026-02-10 16:38:00+03
+190	Алиса Иванова	alisa.ivanova43@gmail.com	+79641383670	Санкт-Петербург	2026-05-14 11:43:00+03
+191	Максим Голубев	maksim.golubev53@yandex.ru	+79191826199	Новосибирск	2026-08-04 20:18:00+03
+192	Артем Волков	artem.volkov51@yandex.ru	+79431329121	Нижний Новгород	2026-04-21 19:31:00+03
+193	Кирилл Соловьев	kirill.solovev99@mail.ru	+79741124903	Пермь	2025-11-06 05:55:00+03
+194	Никита Васильев	nikita.vasilev66@gmail.com	+79420678831	\N	2025-06-21 06:09:00+03
+195	Иван Смирнов	ivan.smirnov29@mail.ru	+79651994101	\N	2026-03-18 13:32:00+03
+196	Илья Волков	ilya.volkov16@gmail.com	+79029667066	Новосибирск	2026-04-13 22:47:00+03
+197	Егор Соколов	egor.sokolov5@mail.ru	+79768701462	\N	2025-08-04 03:19:00+03
+198	Алина Виноградова	alina.vinogradova3@outlook.com	+79578759856	Нижний Новгород	2026-01-04 04:59:00+03
+199	Анна Морозова	anna.morozova8@outlook.com	+79932133480	\N	2026-02-24 15:06:00+03
+200	Илья Лебедев	ilya.lebedev23@mail.ru	+79590599293	Новосибирск	2025-05-20 16:41:00+03
+201	Алексей Смирнов	aleksey.smirnov30@mail.ru	\N	Уфа	2025-06-05 09:39:00+03
+202	Дмитрий Волков	dmitriy.volkov92@mail.ru	+79500292185	Ростов-на-Дону	2026-07-24 22:15:00+03
+203	Алексей Волков	aleksey.volkov39@yandex.ru	+79267528953	Пермь	2026-04-10 21:41:00+03
+204	Елена Лебедева	elena.lebedeva94@gmail.com	+79969029593	Краснодар	2025-03-07 06:01:00+03
+205	Павел Кузнецов	pavel.kuznetsov31@yandex.ru	+79215704331	Санкт-Петербург	2025-10-14 01:10:00+03
+206	Анна Васильева	anna.vasileva57@outlook.com	+79676586179	Санкт-Петербург	2026-02-19 04:32:00+03
+207	Анна Петрова	anna.petrova3@yandex.ru	+79115262181	Краснодар	2025-10-25 14:21:00+03
+208	Екатерина Лебедева	ekaterina.lebedeva78@outlook.com	+79153368844	Москва	2025-12-07 02:54:00+03
+209	Кирилл Семенов	kirill.semenov20@gmail.com	+79614973103	Санкт-Петербург	2026-04-15 13:42:00+03
+210	Алексей Петров	aleksey.petrov51@outlook.com	+79418625652	Краснодар	2025-07-08 08:44:00+03
+211	Максим Морозов	maksim.morozov73@gmail.com	+79115869380	Воронеж	2025-09-05 17:34:00+03
+212	Алиса Семенова	alisa.semenova74@mail.ru	+79160898992	Новосибирск	2026-06-05 19:49:00+03
+213	Юлия Козлова	yuliya.kozlova17@gmail.com	+79632945116	Нижний Новгород	2025-03-16 21:25:00+03
+214	Виктория Павлова	viktoriya.pavlova2@outlook.com	+79229991191	Нижний Новгород	2025-12-18 16:04:00+03
+215	Татьяна Васильева	tatyana.vasileva84@outlook.com	+79702462996	Нижний Новгород	2026-08-28 21:04:00+03
+216	Анна Семенова	anna.semenova35@yandex.ru	\N	Краснодар	2025-12-01 00:43:00+03
+217	Алина Попова	alina.popova30@mail.ru	+79754691373	\N	2025-08-16 10:29:00+03
+218	Наталья Смирнова	natalya.smirnova66@mail.ru	\N	\N	2025-05-06 21:52:00+03
+219	Алиса Богданова	alisa.bogdanova4@mail.ru	+79303070534	Самара	2025-09-24 19:28:00+03
+220	Мария Иванова	mariya.ivanova31@yandex.ru	+79727985524	Самара	2026-07-07 00:59:00+03
+221	Данил Богданов	danil.bogdanov28@mail.ru	+79346800722	Уфа	2026-09-29 02:44:00+03
+222	Татьяна Морозова	tatyana.morozova55@outlook.com	+79743748969	Ростов-на-Дону	2026-06-25 09:28:00+03
+223	Светлана Соловьева	svetlana.soloveva72@yandex.ru	+79171545444	\N	2026-03-29 05:27:00+03
+224	Иван Орлов	ivan.orlov52@yandex.ru	+79074466609	Пермь	2025-03-01 03:39:00+03
+225	Алина Виноградова	alina.vinogradova82@outlook.com	+79584282417	Пермь	2026-05-28 10:44:00+03
+226	Юлия Лебедева	yuliya.lebedeva88@yandex.ru	+79353465549	Санкт-Петербург	2025-12-09 19:06:00+03
+227	Данил Богданов	danil.bogdanov75@gmail.com	+79381684602	Самара	2026-05-20 03:39:00+03
+228	Алиса Павлова	alisa.pavlova19@yandex.ru	+79217525007	\N	2025-12-31 03:12:00+03
+229	Роман Лебедев	roman.lebedev63@gmail.com	+79666676008	Москва	2026-03-16 10:37:00+03
+230	Юлия Голубева	yuliya.golubeva25@gmail.com	+79335421689	Москва	2025-11-28 04:56:00+03
+231	Артем Павлов	artem.pavlov94@yandex.ru	+79257532603	Екатеринбург	2026-02-19 10:52:00+03
+232	Полина Голубева	polina.golubeva22@gmail.com	+79064890901	Санкт-Петербург	2026-09-17 08:16:00+03
+233	Михаил Попов	mikhail.popov71@yandex.ru	+79230461849	Санкт-Петербург	2026-05-19 20:07:00+03
+234	Полина Попова	polina.popova37@gmail.com	+79739348356	Воронеж	2025-12-09 04:58:00+03
+235	Максим Семенов	maksim.semenov43@mail.ru	\N	Уфа	2026-07-08 06:07:00+03
+236	Елена Кузнецова	elena.kuznetsova66@gmail.com	+79143744701	Казань	2026-04-12 08:06:00+03
+237	Сергей Волков	sergey.volkov55@gmail.com	\N	Новосибирск	2026-08-22 09:06:00+03
+238	Елена Волкова	elena.volkova46@outlook.com	+79415521667	Краснодар	2026-01-01 21:16:00+03
+239	Алина Лебедева	alina.lebedeva15@mail.ru	+79021697972	Москва	2025-09-13 22:21:00+03
+240	Алиса Соколова	alisa.sokolova62@outlook.com	+79670145089	Нижний Новгород	2025-03-08 02:18:00+03
+241	Ксения Орлова	kseniya.orlova13@outlook.com	+79375628900	Краснодар	2026-04-29 17:06:00+03
+242	Светлана Лебедева	svetlana.lebedeva10@outlook.com	+79540838663	\N	2026-07-18 19:32:00+03
+243	Мария Семенова	mariya.semenova58@yandex.ru	+79701660880	Ростов-на-Дону	2026-07-05 14:21:00+03
+244	Кирилл Виноградов	kirill.vinogradov27@outlook.com	+79503758997	Санкт-Петербург	2025-09-29 11:32:00+03
+245	Сергей Новиков	sergey.novikov1@yandex.ru	+79488510272	Уфа	2025-08-14 06:44:00+03
+246	Алексей Васильев	aleksey.vasilev28@outlook.com	+79351609177	Москва	2025-05-09 05:29:00+03
+247	Анна Виноградова	anna.vinogradova56@outlook.com	+79292216995	Уфа	2025-05-08 21:34:00+03
+248	Юлия Новикова	yuliya.novikova36@outlook.com	+79472269848	Воронеж	2025-11-19 11:13:00+03
+249	Ольга Козлова	olga.kozlova80@yandex.ru	+79228851587	Самара	2025-03-01 12:15:00+03
+250	Алиса Виноградова	alisa.vinogradova37@outlook.com	+79810620034	Казань	2026-04-26 00:17:00+03
+251	Иван Петров	ivan.petrov27@gmail.com	+79719838638	Москва	2025-12-16 11:18:00+03
+252	Екатерина Зайцева	ekaterina.zaytseva88@yandex.ru	+79004397359	Екатеринбург	2025-03-26 10:22:00+03
+253	Ольга Петрова	olga.petrova58@mail.ru	+79122816064	Новосибирск	2025-03-17 01:52:00+03
+254	Татьяна Иванова	tatyana.ivanova43@outlook.com	+79202590947	Санкт-Петербург	2025-02-27 16:38:00+03
+255	Наталья Голубева	natalya.golubeva29@mail.ru	+79826886153	Нижний Новгород	2026-03-02 12:39:00+03
+256	Максим Орлов	maksim.orlov68@outlook.com	+79015739930	\N	2025-11-12 21:02:00+03
+257	Екатерина Морозова	ekaterina.morozova70@yandex.ru	\N	\N	2025-04-25 22:28:00+03
+258	Дарья Смирнова	darya.smirnova38@mail.ru	+79112880133	Воронеж	2025-07-30 06:47:00+03
+259	Алиса Зайцева	alisa.zaytseva83@gmail.com	+79207501102	Уфа	2026-01-22 16:56:00+03
+260	Алиса Морозова	alisa.morozova53@outlook.com	+79665061809	Москва	2026-08-03 10:23:00+03
+261	Мария Соловьева	mariya.soloveva65@gmail.com	+79491476607	Новосибирск	2026-04-29 16:46:00+03
+262	Юлия Виноградова	yuliya.vinogradova38@mail.ru	+79508821009	Санкт-Петербург	2025-08-29 16:25:00+03
+263	Павел Соловьев	pavel.solovev28@outlook.com	+79822239431	Уфа	2026-04-04 12:09:00+03
+264	Светлана Виноградова	svetlana.vinogradova60@gmail.com	+79141397552	Уфа	2026-02-09 06:42:00+03
+265	Максим Волков	maksim.volkov63@outlook.com	+79492995562	\N	2026-10-02 23:45:00+03
+266	Павел Зайцев	pavel.zaytsev36@yandex.ru	+79577754781	Санкт-Петербург	2026-04-10 13:22:00+03
+267	Светлана Соколова	svetlana.sokolova69@mail.ru	+79110809969	Казань	2026-03-04 08:25:00+03
+268	Виктория Семенова	viktoriya.semenova84@mail.ru	+79394278816	Ростов-на-Дону	2025-09-29 18:00:00+03
+269	Роман Орлов	roman.orlov88@mail.ru	+79272299275	Краснодар	2026-08-27 02:12:00+03
+270	Артем Соловьев	artem.solovev30@gmail.com	+79856770051	Казань	2025-04-21 13:07:00+03
+271	Татьяна Богданова	tatyana.bogdanova70@mail.ru	+79659184638	Нижний Новгород	2025-08-17 22:08:00+03
+272	Егор Орлов	egor.orlov1@mail.ru	+79318432225	Самара	2026-06-07 12:46:00+03
+273	Ксения Попова	kseniya.popova62@outlook.com	+79926030299	Воронеж	2026-04-26 05:20:00+03
+274	Андрей Соколов	andrey.sokolov8@mail.ru	+79286990413	Краснодар	2025-07-04 14:30:00+03
+275	Данил Зайцев	danil.zaytsev77@mail.ru	+79298425799	Самара	2026-07-29 02:36:00+03
+276	Иван Козлов	ivan.kozlov67@outlook.com	+79912799088	Ростов-на-Дону	2026-06-09 07:30:00+03
+277	Андрей Виноградов	andrey.vinogradov1@outlook.com	+79508637659	Новосибирск	2025-02-25 06:33:00+03
+278	Роман Новиков	roman.novikov11@yandex.ru	+79864300981	Ростов-на-Дону	2025-04-23 09:36:00+03
+279	Роман Волков	roman.volkov53@yandex.ru	+79694486959	\N	2025-12-28 12:35:00+03
+280	Кирилл Виноградов	kirill.vinogradov62@mail.ru	+79874495621	Пермь	2026-02-13 19:10:00+03
+281	Мария Козлова	mariya.kozlova66@outlook.com	+79890260127	Казань	2025-07-19 07:56:00+03
+282	Алексей Орлов	aleksey.orlov5@outlook.com	+79698490277	Ростов-на-Дону	2026-09-27 03:06:00+03
+283	Виктория Петрова	viktoriya.petrova25@gmail.com	+79883920530	\N	2026-04-29 07:43:00+03
+284	Сергей Васильев	sergey.vasilev52@mail.ru	+79118489554	Краснодар	2026-02-17 14:48:00+03
+285	Полина Иванова	polina.ivanova34@mail.ru	+79181845184	Пермь	2025-04-04 15:44:00+03
+286	Михаил Богданов	mikhail.bogdanov62@mail.ru	+79779071416	Екатеринбург	2026-02-23 12:16:00+03
+287	Екатерина Соловьева	ekaterina.soloveva67@gmail.com	+79434165182	Екатеринбург	2025-06-06 23:38:00+03
+288	Татьяна Лебедева	tatyana.lebedeva96@mail.ru	+79333433339	Санкт-Петербург	2025-10-08 05:11:00+03
+289	Алексей Семенов	aleksey.semenov79@gmail.com	+79807595794	Воронеж	2025-05-23 04:12:00+03
+290	Максим Богданов	maksim.bogdanov17@gmail.com	+79678085627	Краснодар	2026-06-05 11:27:00+03
+291	Иван Иванов	ivan.ivanov87@mail.ru	+79155942843	Нижний Новгород	2026-01-04 18:21:00+03
+292	Егор Зайцев	egor.zaytsev27@outlook.com	+79556472929	Казань	2026-02-15 06:14:00+03
+293	Виктория Зайцева	viktoriya.zaytseva49@mail.ru	+79270267288	Казань	2025-11-17 18:41:00+03
+294	Полина Смирнова	polina.smirnova51@gmail.com	+79034717545	\N	2025-10-03 16:25:00+03
+295	Иван Зайцев	ivan.zaytsev16@yandex.ru	+79939982455	Пермь	2025-05-02 18:11:00+03
+296	Алексей Васильев	aleksey.vasilev79@yandex.ru	+79225699611	Нижний Новгород	2026-04-24 23:46:00+03
+297	Артем Морозов	artem.morozov78@outlook.com	+79759876220	Ростов-на-Дону	2026-05-31 10:45:00+03
+298	Павел Кузнецов	pavel.kuznetsov27@mail.ru	+79117800681	Новосибирск	2026-06-23 01:21:00+03
+299	Илья Васильев	ilya.vasilev40@mail.ru	+79472282005	Воронеж	2025-11-07 18:31:00+03
+300	Виктория Павлова	viktoriya.pavlova18@mail.ru	+79796884578	Казань	2026-02-17 07:32:00+03
+\.
+
+
+--
+-- Data for Name: teachers; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.teachers (teacher_id, full_name, email, specialization, hired_at) FROM stdin;
+1	Анна Морозова	anna.morozova@school.example	Python	2024-11-10
+2	Павел Попов	pavel.popov@school.example	SQL и базы данных	2023-03-06
+3	Михаил Смирнов	mikhail.smirnov@school.example	Веб-разработка	2026-01-24
+4	Максим Голубев	maksim.golubev@school.example	Data Science	2022-11-10
+5	Максим Виноградов	maksim.vinogradov@school.example	Дизайн	2023-11-18
+6	Андрей Морозов	andrey.morozov@school.example	Тестирование	2026-03-13
+7	Елена Зайцева	elena.zaytseva@school.example	DevOps	2024-04-29
+8	Максим Волков	maksim.volkov@school.example	Аналитика	2025-08-29
+9	Алексей Соловьев	aleksey.solovev@school.example	Python	2024-04-21
+10	Юлия Смирнова	yuliya.smirnova@school.example	SQL и базы данных	2023-08-29
+\.
+
+
+--
+-- Name: courses_course_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.courses_course_id_seq', 15, true);
+
+
+--
+-- Name: enrollments_enrollment_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.enrollments_enrollment_id_seq', 549, true);
+
+
+--
+-- Name: payments_payment_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.payments_payment_id_seq', 735, true);
+
+
+--
+-- Name: students_student_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.students_student_id_seq', 300, true);
+
+
+--
+-- Name: teachers_teacher_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.teachers_teacher_id_seq', 10, true);
+
+
+--
+-- Name: courses courses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.courses
+    ADD CONSTRAINT courses_pkey PRIMARY KEY (course_id);
+
+
+--
+-- Name: enrollments enrollments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enrollments
+    ADD CONSTRAINT enrollments_pkey PRIMARY KEY (enrollment_id);
+
+
+--
+-- Name: enrollments enrollments_student_id_course_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enrollments
+    ADD CONSTRAINT enrollments_student_id_course_id_key UNIQUE (student_id, course_id);
+
+
+--
+-- Name: payments payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payments
+    ADD CONSTRAINT payments_pkey PRIMARY KEY (payment_id);
+
+
+--
+-- Name: students students_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.students
+    ADD CONSTRAINT students_email_key UNIQUE (email);
+
+
+--
+-- Name: students students_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.students
+    ADD CONSTRAINT students_pkey PRIMARY KEY (student_id);
+
+
+--
+-- Name: teachers teachers_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.teachers
+    ADD CONSTRAINT teachers_email_key UNIQUE (email);
+
+
+--
+-- Name: teachers teachers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.teachers
+    ADD CONSTRAINT teachers_pkey PRIMARY KEY (teacher_id);
+
+
+--
+-- Name: idx_courses_teacher_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_courses_teacher_id ON public.courses USING btree (teacher_id);
+
+
+--
+-- Name: idx_enrollments_course_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_enrollments_course_id ON public.enrollments USING btree (course_id);
+
+
+--
+-- Name: idx_payments_enrollment_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_payments_enrollment_id ON public.payments USING btree (enrollment_id);
+
+
+--
+-- Name: idx_payments_paid_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_payments_paid_at ON public.payments USING btree (paid_at);
+
+
+--
+-- Name: courses courses_teacher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.courses
+    ADD CONSTRAINT courses_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teachers(teacher_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: enrollments enrollments_course_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enrollments
+    ADD CONSTRAINT enrollments_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.courses(course_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: enrollments enrollments_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enrollments
+    ADD CONSTRAINT enrollments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(student_id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: payments payments_enrollment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payments
+    ADD CONSTRAINT payments_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollments(enrollment_id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict aHH1iwKvgSASSxFl1hT3yKo2FunYMlPVe2hhqxnEH6nulRdFd6hG4v5LAy4u51I
+

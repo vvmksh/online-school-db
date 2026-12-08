@@ -158,25 +158,17 @@ pg_dump -h localhost -U postgres -d online_school -F p -f backup/online_school.s
 
 ### Восстановление
 
-Восстанавливать нужно в **пустую** базу, иначе `pg_restore` выдаст ошибки «already exists» для всех объектов.
-
-1. Создайте пустую базу:
-```sql
-   CREATE DATABASE online_school_restore;
+Для восстановления необходимо подключиться к базе postgres:
 ```
-2. Восстановите в неё копию:
+psql postgres
 ```
-   pg_restore -h localhost -U postgres -d online_school_restore backup/online_school.dump
+Затем через psql восстановить базу данных:
 ```
-Для копии в формате SQL используется `psql`:
+psql -d postgres -f m.volozhaninov.sql
 ```
-   psql -h localhost -U postgres -d online_school_restore -f backup/online_school.sql
-```
-3. Чтобы восстановить поверх существующей базы, добавьте параметры `--clean --if-exists`: сначала удаляются старые объекты, затем создаются заново.
-
 ### Проверка
 
-Восстановление проверено на отдельной базе `online_school_restore`: количество строк в таблицах совпало с оригиналом (`teachers` 10, `courses` 15, `students` 300, `enrollments` 549, `payments` 735).
+Восстановление проверено на отдельной базе: количество строк в таблицах совпало с оригиналом (`teachers` 10, `courses` 15, `students` 300, `enrollments` 549, `payments` 735).
 
 ## Автор
 
